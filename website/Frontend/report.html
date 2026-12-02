@@ -49,16 +49,6 @@
     /* Form card */
     .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 
-    /* Advanced section */
-    .advanced-toggle{
-      display:flex;align-items:center;gap:7px;
-      font-size:12px;font-weight:600;color:var(--text-2);
-      cursor:pointer;padding:7px 0;user-select:none;
-    }
-    .advanced-toggle:hover{color:var(--indigo)}
-    .advanced-body{display:none}
-    .advanced-body.open{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
-
     /* Submit button */
     .submit-wrap{display:flex;gap:10px;margin-top:8px}
 
@@ -230,31 +220,6 @@
               <option value="Rural">Rural</option>
             </select>
           </div>
-        </div>
-
-        <!-- Scene risk toggles -->
-        <div class="form-group" style="margin-top:4px">
-          <label class="form-label">Scene Risk Factors</label>
-          <div class="toggle-pills">
-            <div class="toggle-pill danger" data-field="has_pedestrian">🚶 Pedestrian Involved</div>
-            <div class="toggle-pill danger" data-field="any_overturned">🔄 Vehicle Overturned</div>
-            <div class="toggle-pill" data-field="any_left_road">🛣 Left Carriageway</div>
-            <div class="toggle-pill" data-field="has_two_wheeler">🏍 Two-Wheeler</div>
-          </div>
-          <!-- Hidden inputs for toggle state -->
-          <input type="hidden" id="has_pedestrian" value="false"/>
-          <input type="hidden" id="any_overturned"  value="false"/>
-          <input type="hidden" id="any_left_road"   value="false"/>
-          <input type="hidden" id="has_two_wheeler" value="false"/>
-        </div>
-
-        <!-- Advanced factors -->
-        <div class="divider"></div>
-        <div class="advanced-toggle" onclick="this.nextElementSibling.classList.toggle('open');this.querySelector('.chevron').style.transform=this.nextElementSibling.classList.contains('open')?'rotate(180deg)':''">
-          <svg class="chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="transition:transform .2s"><polyline points="6 9 12 15 18 9"/></svg>
-          Advanced Factors
-        </div>
-        <div class="advanced-body">
           <div class="form-group">
             <label class="form-label">Mean Casualty Age</label>
             <input type="number" id="mean_casualty_age" class="form-control" value="35" min="0" max="120"/>
@@ -283,7 +248,23 @@
           </div>
         </div>
 
-        <div class="submit-wrap">
+        <!-- Scene risk toggles -->
+        <div class="form-group" style="margin-top:14px">
+          <label class="form-label">Scene Risk Factors</label>
+          <div class="toggle-pills">
+            <div class="toggle-pill danger" data-field="has_pedestrian">🚶 Pedestrian Involved</div>
+            <div class="toggle-pill danger" data-field="any_overturned">🔄 Vehicle Overturned</div>
+            <div class="toggle-pill" data-field="any_left_road">🛣 Left Carriageway</div>
+            <div class="toggle-pill" data-field="has_two_wheeler">🏍 Two-Wheeler</div>
+          </div>
+          <!-- Hidden inputs for toggle state -->
+          <input type="hidden" id="has_pedestrian" value="false"/>
+          <input type="hidden" id="any_overturned"  value="false"/>
+          <input type="hidden" id="any_left_road"   value="false"/>
+          <input type="hidden" id="has_two_wheeler" value="false"/>
+        </div>
+
+        <div class="submit-wrap" style="margin-top:16px">
           <button type="button" class="btn btn-primary btn-lg" id="submit-btn" style="flex:1">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 8 12 12 14 14"/></svg>
             Submit Incident Report
