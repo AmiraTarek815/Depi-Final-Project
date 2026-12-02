@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SERS — Report an Incident</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link rel="stylesheet" href="assets/sers.css?v=11"/>
+  <style>
+    body{background:var(--bg-subtle)}
+    .page-header{
+      background:rgba(255,255,255,0.92);backdrop-filter:blur(8px);
+      border-bottom:1px solid var(--border);
+      padding:12px 24px;display:flex;align-items:center;justify-content:space-between;
+      position:sticky;top:0;z-index:100;
+    }
+    .page-header-brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+    .page-header-brand .mark{width:32px;height:32px;background:var(--indigo-dim);border:1px solid var(--indigo-border);border-radius:9px;display:flex;align-items:center;justify-content:center}
+    .page-header-brand .name{font-size:17px;font-weight:700;color:var(--text-strong);letter-spacing:-.02em}
+    .content-grid{display:grid;grid-template-columns:1fr 390px;gap:18px;padding:20px 24px;max-width:1360px;margin:0 auto;min-height:calc(100vh - 59px);align-items:start}
+    .left-panel{display:flex;flex-direction:column;gap:16px}
+    .right-panel{display:flex;flex-direction:column;gap:16px;position:sticky;top:76px}
+    .left-panel>*,.right-panel>*{flex-shrink:0}
+
+    /* Map card */
+    .map-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:#fff}
+    #incident-map{
+      height:310px;
+      width:100%;
+      display:block;
+      background:#EAF2F8;
+      position:relative;
+      z-index:0;
+    }
+    .map-card-outer{
+      background:var(--surface);
+      border:1px solid var(--border);
+      border-radius:var(--r-lg);
+      box-shadow:var(--shadow-md);
+      overflow:hidden;
+    }
+    .map-card-outer .leaflet-container{
+      border-radius:0;
+    }
+    .coord-pill{background:var(--bg-subtle);border-top:1px solid var(--border);padding:10px 18px;font-size:12px;color:var(--text-2);display:flex;align-items:center;gap:7px}
+    .preset-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    #preset-chips{display:flex;gap:6px;flex-wrap:wrap}
+
+    /* Form card */
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+    /* Advanced section */
+    .advanced-toggle{
+      display:flex;align-items:center;gap:7px;
+      font-size:12px;font-weight:600;color:var(--text-2);
+      cursor:pointer;padding:7px 0;user-select:none;
+    }
+    .advanced-toggle:hover{color:var(--indigo)}
+    .advanced-body{display:none}
+    .advanced-body.open{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+
+    /* Submit button */
+    .submit-wrap{display:flex;gap:10px;margin-top:8px}
+
+    /* Assessment card */
+    .ai-idle{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:44px 24px;text-align:center;color:var(--text-muted);gap:12px}
+    .ai-idle-icon{width:52px;height:52px;background:var(--indigo-dim);border:1px solid var(--indigo-border);border-radius:14px;display:flex;align-items:center;justify-content:center}
+
+    .result-banner{margin:16px 18px 0;border-radius:12px;padding:14px;text-align:center;border:1px solid var(--border);background:var(--bg-subtle);transition:all .2s}
+    .result-banner.fatal  {background:var(--fatal-bg);  border-color:var(--fatal-border)}
+    .result-banner.serious{background:var(--serious-bg);border-color:var(--serious-border)}
+    .result-banner.slight {background:var(--slight-bg); border-color:var(--slight-border)}
+    .result-severity{font-size:17px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+    .result-banner.fatal   .result-severity{color:var(--fatal)}
+    .result-banner.serious .result-severity{color:var(--serious)}
+    .result-banner.slight  .result-severity{color:var(--slight)}
+
+    .conf-ring{display:flex;align-items:center;justify-content:center;gap:20px;padding:16px}
+    .ring-wrap{position:relative;width:96px;height:96px}
+    .ring-label{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+    .ring-value{font-family:'Geist Mono',monospace;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+    .ring-sub{font-size:10px;color:var(--text-muted);font-weight:500}
+    .ring-meta{display:flex;flex-direction:column;gap:8px}
+    .meta-chip{display:flex;align-items:center;gap:8px;font-size:12px}
+    .meta-icon{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+    .prob-bars{padding:0 18px 16px}
+    .prob-row{margin-bottom:10px}
+    .prob-label-row{display:flex;justify-content:space-between;margin-bottom:4px;font-size:12px;font-weight:500}
+    .prob-track{height:6px;background:var(--surface-3);border-radius:9999px;overflow:hidden}
+    .prob-fill{height:100%;border-radius:9999px;width:0;transition:width .5s cubic-bezier(.4,0,.2,1)}
+
+    .steps{padding:0 18px 18px;display:flex;flex-direction:column;gap:8px}
+    .step{display:flex;align-items:flex-start;gap:9px;padding:9px 12px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--bg-subtle);font-size:12px;transition:all .2s}
+    .step.done {background:var(--slight-bg); border-color:var(--slight-border)}
+    .step.error{background:var(--fatal-bg);  border-color:var(--fatal-border)}
+    .step-icon{width:19px;height:19px;border-radius:50%;border:1.5px solid var(--border-hover);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:var(--text-muted);flex-shrink:0;background:#fff}
+    .step.done  .step-icon{background:var(--slight);border-color:var(--slight);color:#fff}
+    .step.error .step-icon{background:var(--fatal); border-color:var(--fatal); color:#fff}
+    .step-text{flex:1;color:var(--text-muted);line-height:1.4}
+    .step.done .step-text{color:var(--slight);font-weight:500}
+
+    .hospital-info-card{margin:0 18px 16px;background:var(--indigo-dim);border:1px solid var(--indigo-border);border-radius:12px;padding:14px}
+
+    @media(max-width:1100px){.content-grid{grid-template-columns:1fr;height:auto}.right-panel{position:static}}
+  </style>
+</head>
+<body>
+<header class="page-header">
+  <a href="index.html" class="page-header-brand">
+    <div class="mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#615FFF" stroke-width="2.2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+    <span class="name">SERS</span>
+  </a>
+  <div style="display:flex;align-items:center;gap:10px">
+    <span class="badge badge-online" id="sys-badge"><span class="pulse-dot green" id="sys-badge-dot" style="width:6px;height:6px"></span> <span id="sys-badge-text">System Online</span></span>
+    <a href="index.html" class="btn btn-ghost btn-sm">← Home</a>
+    <a href="login.html" class="btn btn-dark btn-sm">Staff Login</a>
+  </div>
+</header>
+
+<div class="content-grid">
+  <!-- Left -->
+  <div class="left-panel">
+    <!-- Map -->
+    <div class="map-card-outer reveal" data-delay="0">
+      <div class="map-header">
+        <div>
+          <div class="card-title">📍 Click map to pin incident location</div>
+          <div class="preset-row" style="margin-top:8px">
+            <span style="font-size:10px;color:var(--text-dim);font-weight:600">Quick pin:</span>
+            <div id="preset-chips"></div>
+          </div>
+        </div>
+        <span class="badge badge-cyan hidden" id="coord-badge">✓ Location Set</span>
+      </div>
+      <div id="incident-map"></div>
+      <div class="coord-pill">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/></svg>
+        <span class="coords" id="coord-display">No location selected — click on the map</span>
+      </div>
+    </div>
+
+    <!-- Form -->
+    <div class="card card-body reveal" data-delay="100">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+        <div>
+          <div class="card-title">Incident Details</div>
+          <div class="card-subtitle" style="margin-top:2px">Fill in conditions at the time of the accident</div>
+        </div>
+        <button type="button" id="reset-btn" class="btn btn-ghost btn-sm">Reset</button>
+      </div>
+
+      <form id="report-form" onsubmit="return false;">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Weather</label>
+            <select class="form-control" id="weather" name="weather">
+              <option value="Fine">Fine</option>
+              <option value="Rain" selected>Rain</option>
+              <option value="Heavy Rain">Heavy Rain</option>
+              <option value="Snow">Snow</option>
+              <option value="Fog">Fog</option>
+              <option value="Wind">High Wind</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Light Conditions</label>
+            <select class="form-control" id="light">
+              <option value="Daylight">Daylight</option>
+              <option value="Dark - Lit" selected>Dark – Lit</option>
+              <option value="Dark - Unlit">Dark – Unlit</option>
+              <option value="Dawn/Dusk">Dawn / Dusk</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Road Type</label>
+            <select class="form-control" id="road_type">
+              <option value="Single Carriageway">Single Carriageway</option>
+              <option value="Dual Carriageway" selected>Dual Carriageway</option>
+              <option value="Roundabout">Roundabout</option>
+              <option value="One Way">One Way Street</option>
+              <option value="Motorway">Motorway</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Speed Limit (mph)</label>
+            <select class="form-control" id="speed_limit">
+              <option value="20">20 mph</option>
+              <option value="30">30 mph</option>
+              <option value="40">40 mph</option>
+              <option value="50">50 mph</option>
+              <option value="60" selected>60 mph</option>
+              <option value="70">70 mph</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Vehicle Type</label>
+            <select class="form-control" id="vehicle_type">
+              <option value="Car" selected>Car</option>
+              <option value="Motorcycle">Motorcycle</option>
+              <option value="Van">Van / LGV</option>
+              <option value="Truck">HGV / Truck</option>
+              <option value="Bus">Bus / Coach</option>
+              <option value="Bicycle">Bicycle</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">No. of Vehicles</label>
+            <select class="form-control" id="num_vehicles">
+              <option value="1">1 vehicle</option>
+              <option value="2" selected>2 vehicles</option>
+              <option value="3">3 vehicles</option>
+              <option value="4">4+ vehicles</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Road Surface</label>
+            <select class="form-control" id="road_surface_conditions">
+              <option value="Dry">Dry</option>
+              <option value="Wet or damp" selected>Wet or damp</option>
+              <option value="Snow">Snow</option>
+              <option value="Frost or ice">Frost or ice</option>
+              <option value="Flood over 3cm deep">Flooded</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Area Type</label>
+            <select class="form-control" id="urban_or_rural_area">
+              <option value="Urban" selected>Urban</option>
+              <option value="Rural">Rural</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Scene risk toggles -->
+        <div class="form-group" style="margin-top:4px">
+          <label class="form-label">Scene Risk Factors</label>
+          <div class="toggle-pills">
+            <div class="toggle-pill danger" data-field="has_pedestrian">🚶 Pedestrian Involved</div>
+            <div class="toggle-pill danger" data-field="any_overturned">🔄 Vehicle Overturned</div>
+            <div class="toggle-pill" data-field="any_left_road">🛣 Left Carriageway</div>
+            <div class="toggle-pill" data-field="has_two_wheeler">🏍 Two-Wheeler</div>
+          </div>
+          <!-- Hidden inputs for toggle state -->
+          <input type="hidden" id="has_pedestrian" value="false"/>
+          <input type="hidden" id="any_overturned"  value="false"/>
+          <input type="hidden" id="any_left_road"   value="false"/>
+          <input type="hidden" id="has_two_wheeler" value="false"/>
+        </div>
+
+        <!-- Advanced factors -->
+        <div class="divider"></div>
+        <div class="advanced-toggle" onclick="this.nextElementSibling.classList.toggle('open');this.querySelector('.chevron').style.transform=this.nextElementSibling.classList.contains('open')?'rotate(180deg)':''">
+          <svg class="chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="transition:transform .2s"><polyline points="6 9 12 15 18 9"/></svg>
+          Advanced Factors
+        </div>
+        <div class="advanced-body">
+          <div class="form-group">
+            <label class="form-label">Mean Casualty Age</label>
+            <input type="number" id="mean_casualty_age" class="form-control" value="35" min="0" max="120"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Max Engine CC</label>
+            <input type="number" id="max_engine_cc" class="form-control" value="1600" min="0" max="20000"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Police Attended</label>
+            <select class="form-control" id="did_police_officer_attend_scene_of_accident">
+              <option value="No" selected>No</option>
+              <option value="Yes">Yes</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Junction Detail</label>
+            <select class="form-control" id="junction_detail">
+              <option value="Not at junction or within 20 metres" selected>Not at junction</option>
+              <option value="Roundabout">Roundabout</option>
+              <option value="Mini roundabout">Mini roundabout</option>
+              <option value="T or staggered junction">T-junction</option>
+              <option value="Crossroads">Crossroads</option>
+              <option value="More than 4 arms">Multi-arm junction</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="submit-wrap">
+          <button type="button" class="btn btn-primary btn-lg" id="submit-btn" style="flex:1">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 8 12 12 14 14"/></svg>
+            Submit Incident Report
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Right: Severity Assessment -->
+  <div class="right-panel">
+    <div class="card overflow-hidden reveal" data-delay="160" style="flex:1">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Severity Assessment</div>
+          <div class="card-subtitle">STATS19 Triage &amp; Dispatch</div>
+        </div>
+        <span class="badge badge-cyan" id="model-badge"><span class="pulse-dot cyan" style="width:6px;height:6px"></span> Model Ready</span>
+      </div>
+
+      <!-- Idle -->
+      <div class="ai-idle" id="ai-idle">
+        <div class="ai-idle-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#615FFF" stroke-width="1.75"><circle cx="12" cy="12" r="10"/><polyline points="12 8 12 12 14 14"/></svg>
+        </div>
+        <div style="font-weight:600;color:var(--text)">Awaiting Submission</div>
+        <div style="font-size:13px;max-width:250px">Pin a location, fill in incident conditions, then submit to run triage &amp; dispatch.</div>
+      </div>
+
+      <!-- Result -->
+      <div id="ai-result" class="hidden">
+        <div class="result-banner" id="result-banner">
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;opacity:.6">Collision Severity</div>
+          <div class="result-severity" id="result-severity-text">—</div>
+        </div>
+
+        <div class="conf-ring">
+          <div class="ring-wrap">
+            <canvas id="conf-chart" width="96" height="96"></canvas>
+            <div class="ring-label">
+              <span class="ring-value" id="conf-value">—</span>
+              <span class="ring-sub">Confidence</span>
+            </div>
+          </div>
+          <div class="ring-meta">
+            <div class="meta-chip">
+              <div class="meta-icon" style="background:var(--blue-dim)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </div>
+              <div>
+                <div style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13px" id="infer-time">—</div>
+                <div style="font-size:10px;color:var(--text-dim)">Inference time</div>
+              </div>
+            </div>
+            <div class="meta-chip" id="hospital-meta">
+              <div class="meta-icon" style="background:var(--slight-bg)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--slight)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              </div>
+              <div>
+                <div style="font-weight:600;font-size:12px;color:var(--slight)" id="hospital-name">—</div>
+                <div style="font-size:10px;color:var(--text-dim)">Hospital alerted</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="prob-bars">
+          <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-dim);margin-bottom:9px">Probability Distribution</div>
+          <div class="prob-row">
+            <div class="prob-label-row"><span style="color:var(--slight)">Slight</span><span class="mono" id="prob-slight">—</span></div>
+            <div class="prob-track"><div class="prob-fill" id="bar-slight" style="background:var(--slight)"></div></div>
+          </div>
+          <div class="prob-row">
+            <div class="prob-label-row"><span style="color:var(--serious)">Serious</span><span class="mono" id="prob-serious">—</span></div>
+            <div class="prob-track"><div class="prob-fill" id="bar-serious" style="background:var(--serious)"></div></div>
+          </div>
+          <div class="prob-row">
+            <div class="prob-label-row"><span style="color:var(--fatal)">Fatal</span><span class="mono" id="prob-fatal">—</span></div>
+            <div class="prob-track"><div class="prob-fill" id="bar-fatal" style="background:var(--fatal)"></div></div>
+          </div>
+        </div>
+
+        <!-- Hospital dispatch info -->
+        <div class="hospital-info-card hidden" id="hospital-info">
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--blue);margin-bottom:8px">🏥 Nearest Hospital Alerted</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div><div style="font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.4px">Distance</div><div class="mono" style="font-size:13px;font-weight:700;color:var(--text-2)" id="hospital-dist">—</div></div>
+            <div><div style="font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.4px">ETA</div><div class="mono" style="font-size:13px;font-weight:700;color:var(--cyan)" id="hospital-eta">—</div></div>
+            <div style="grid-column:1/-1"><div style="font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.4px">Phone</div><div style="font-size:12px;color:var(--text-2)" id="hospital-phone">—</div></div>
+          </div>
+          <div class="divider" style="margin:10px 0"></div>
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--cyan);margin-bottom:6px">💬 Optional Note for Emergency Team</div>
+          <textarea id="alert-note-input" class="form-control" rows="2" maxlength="500" placeholder="Optional details for paramedics / ER (e.g. trapped passenger, heavy bleeding, blocked lane)..." style="font-size:12px;resize:vertical;margin-bottom:8px"></textarea>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <span id="alert-note-status" style="font-size:11px;color:var(--text-dim)">Optional · Sent directly to alerted hospital</span>
+            <button type="button" id="send-note-btn" class="btn btn-outline-cyan btn-sm">Send Note</button>
+          </div>
+        </div>
+
+        <div class="steps" id="ai-steps">
+          <div class="step" id="step-logged"><div class="step-icon">1</div><div class="step-text">Incident registered in system</div></div>
+          <div class="step" id="step-ai">    <div class="step-icon">2</div><div class="step-text">ML Model prediction complete</div></div>
+          <div class="step" id="step-alert"> <div class="step-icon">3</div><div class="step-text">Hospital alert dispatched</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="assets/api.js?v=11"></script>
+<script src="assets/report.js?v=11"></script>
+</body>
+</html>

@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SERS — UK Road Safety &amp; Emergency Dispatch</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link rel="stylesheet" href="assets/sers.css?v=11"/>
+  <style>
+    body{background:#FFFFFF;color:var(--text);overflow-x:hidden}
+
+    /* ── Atmospheric Sky Hero (SaaSly style) ── */
+    .hero-band{
+      position:relative;
+      background:
+        radial-gradient(ellipse 80% 55% at 50% 0%, rgba(147,197,253,0.48) 0%, rgba(199,210,254,0.32) 42%, rgba(255,255,255,0) 78%),
+        linear-gradient(180deg, #EBF3FF 0%, #F5F7FF 38%, #FFFFFF 82%);
+      padding-top:112px;
+      padding-bottom:64px;
+    }
+
+    /* Floating Navbar (morphs smoothly on scrollY > 50 like SaaSly) */
+    .nav-wrap{
+      position:fixed;top:24px;left:0;right:0;z-index:500;
+      padding:0 24px;transition:top .3s ease, padding .3s ease;
+      pointer-events:none;
+    }
+    .nav-wrap.scrolled{top:0;padding:10px 24px}
+    .floating-nav{
+      max-width:1180px;margin:0 auto;pointer-events:auto;
+      background:rgba(255,255,255,0.92);
+      backdrop-filter:blur(12px);
+      border:1px solid rgba(229,231,235,0.85);
+      border-radius:18px;
+      padding:10px 12px 10px 22px;
+      display:flex;align-items:center;justify-content:space-between;gap:16px;
+      box-shadow:0 4px 24px rgba(16,24,40,0.05);
+      transition:box-shadow .3s ease, background-color .3s ease, border-color .3s ease;
+    }
+    .nav-wrap.scrolled .floating-nav{
+      background:rgba(255,255,255,0.97);
+      border-color:rgba(209,213,219,0.9);
+      box-shadow:0 10px 30px rgba(16,24,40,0.08);
+    }
+    .nav-brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+    .nav-brand-mark{
+      width:34px;height:34px;border-radius:10px;
+      background:var(--indigo-dim);border:1px solid var(--indigo-border);
+      display:flex;align-items:center;justify-content:center;
+    }
+    .nav-brand-name{font-size:18px;font-weight:700;color:var(--text-strong);letter-spacing:-.03em}
+    .nav-links{display:flex;align-items:center;gap:28px}
+    .nav-links a{
+      font-size:14px;font-weight:500;color:var(--text-2);text-decoration:none;transition:color .15s;
+    }
+    .nav-links a:hover,.nav-links a.active{color:var(--indigo)}
+    .nav-actions{display:flex;align-items:center;gap:8px}
+
+    /* Hero Content */
+    .hero-inner{max-width:860px;margin:56px auto 0;padding:0 24px;text-align:center}
+    .hero-pill{
+      display:inline-flex;align-items:center;gap:10px;
+      background:rgba(255,255,255,0.78);
+      backdrop-filter:blur(6px);
+      border:1px solid rgba(229,231,235,0.9);
+      border-radius:9999px;padding:5px 14px 5px 10px;
+      font-size:13px;font-weight:500;color:var(--text-2);
+      box-shadow:0 2px 10px rgba(16,24,40,0.04);
+      margin-bottom:24px;
+    }
+    .hero-title{
+      font-size:clamp(36px,5vw,58px);
+      font-weight:600;line-height:1.05;letter-spacing:-0.035em;
+      color:var(--text-strong);margin-bottom:18px;
+    }
+    .hero-sub{
+      font-size:17px;line-height:1.6;color:var(--text-muted);
+      max-width:600px;margin:0 auto 30px;font-weight:400;
+    }
+    .hero-ctas{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+    .cta-indigo{
+      background:var(--indigo);color:#fff;padding:12px 22px;border-radius:10px;
+      font-size:15px;font-weight:500;text-decoration:none;
+      display:inline-flex;align-items:center;gap:8px;transition:all .15s;
+      box-shadow:0 6px 18px rgba(97,95,255,0.22);
+    }
+    .cta-indigo:hover{background:var(--indigo-hover);transform:translateY(-1px)}
+    .cta-white{
+      background:#fff;color:var(--text-2);padding:12px 22px;border-radius:10px;
+      font-size:15px;font-weight:500;text-decoration:none;border:1px solid var(--border);
+      display:inline-flex;align-items:center;gap:8px;transition:all .15s;
+    }
+    .cta-white:hover{background:var(--surface-3);border-color:var(--border-hover)}
+
+    /* Framed Dashboard/Map Showcase (SaaSly hero frame) */
+    .showcase-wrap{max-width:1120px;margin:48px auto 0;padding:0 24px}
+    .showcase-outer{
+      border:1px solid rgba(255,255,255,0.95);
+      border-radius:26px;padding:12px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.65) 0%, rgba(255,255,255,0.95) 100%);
+      box-shadow:0 20px 60px rgba(16,24,40,0.08), 0 0 0 1px rgba(229,231,235,0.7);
+    }
+    .showcase-inner{
+      background:#FFFFFF;border:1px solid var(--border);border-radius:16px;overflow:hidden;
+    }
+    .showcase-topbar{
+      padding:12px 18px;border-bottom:1px solid var(--border);background:var(--bg-subtle);
+      display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;
+    }
+    #hero-map{width:100%;height:390px;background:#EAF2F8;position:relative;z-index:1}
+    .showcase-stats{
+      display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--border);background:#FFFFFF;
+    }
+    .s-stat{padding:16px 20px;border-right:1px solid var(--border)}
+    .s-stat:last-child{border-right:none}
+    .s-stat-lbl{font-size:12px;color:var(--text-muted);font-weight:500;margin-bottom:4px}
+    .s-stat-val{font-family:'Geist Mono',monospace;font-size:22px;font-weight:600;color:var(--text-strong);letter-spacing:-.02em}
+
+    /* ── Features Band (bg-gray-50) ── */
+    .section-gray{background:var(--bg-subtle);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:76px 24px}
+    .section-inner{max-width:1120px;margin:0 auto}
+    .section-head{text-align:center;max-width:620px;margin:0 auto 44px}
+    .section-head h2{font-size:clamp(28px,3.5vw,42px);font-weight:500;letter-spacing:-.035em;color:var(--text-strong);line-height:1.1;margin-bottom:12px}
+    .section-head p{font-size:16px;color:var(--text-muted)}
+
+    .features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+    .feature-card{
+      background:#FFFFFF;border:1px solid var(--border);border-radius:16px;padding:14px;
+      box-shadow:var(--shadow-md);display:flex;flex-direction:column;
+      transition:transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s ease, border-color .25s ease;
+    }
+    .feature-card:hover{
+      transform:translateY(-4px);
+      border-color:var(--indigo-border);
+      box-shadow:0 16px 36px rgba(16,24,40,0.07);
+    }
+    .feature-preview{
+      border-radius:12px;padding:22px 18px;margin-bottom:6px;
+      display:flex;align-items:center;justify-content:space-between;
+    }
+    .feature-preview.indigo{background:#EDF0FF}
+    .feature-preview.mint  {background:#EFFDF5}
+    .feature-preview.peach {background:#FDF6EF}
+    .feature-body{padding:14px 10px 10px}
+    .feature-body h3{font-size:18px;font-weight:500;color:var(--text-strong);margin-bottom:6px;letter-spacing:-.015em}
+    .feature-body p{font-size:14px;color:var(--text-muted);line-height:1.55}
+
+    /* ── Bottom CTA + Footer ── */
+    .cta-band{
+      background:
+        radial-gradient(ellipse 75% 70% at 50% 35%, rgba(147,197,253,0.42) 0%, rgba(224,231,255,0.35) 55%, rgba(255,255,255,1) 100%);
+      padding:80px 24px;text-align:center;
+    }
+    .cta-band h2{font-size:clamp(28px,3.5vw,42px);font-weight:600;letter-spacing:-.03em;color:var(--text-strong);margin-bottom:12px}
+    .cta-band p{font-size:16px;color:var(--text-muted);max-width:520px;margin:0 auto 26px}
+
+    .site-footer{background:#FFFFFF;border-top:1px solid var(--border);padding:40px 24px}
+    .footer-inner{max-width:1120px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
+    .top-btn{
+      width:38px;height:38px;border-radius:50%;background:var(--indigo);color:#fff;
+      display:inline-flex;align-items:center;justify-content:center;text-decoration:none;
+      box-shadow:0 4px 12px rgba(97,95,255,.25);transition:background .15s;
+    }
+    .top-btn:hover{background:var(--indigo-hover)}
+
+    @media(max-width:900px){
+      .nav-links{display:none}
+      .features-grid{grid-template-columns:1fr}
+      .showcase-stats{grid-template-columns:1fr 1fr}
+      .s-stat:nth-child(2){border-right:none}
+      .s-stat:nth-child(1),.s-stat:nth-child(2){border-bottom:1px solid var(--border)}
+      #hero-map{height:300px}
+    }
+  </style>
+</head>
+<body id="top">
+
+<section class="hero-band">
+  <!-- Floating Navbar -->
+  <div class="nav-wrap">
+    <header class="floating-nav">
+      <a href="index.html" class="nav-brand">
+        <div class="nav-brand-mark">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#615FFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </div>
+        <span class="nav-brand-name">SERS</span>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#top" class="active">Overview</a>
+        <a href="#network">UK Network</a>
+        <a href="#capabilities">Capabilities</a>
+        <a href="report.html">Report Incident</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="login.html" class="btn btn-ghost btn-sm" style="padding:8px 14px;font-size:13px">Login</a>
+        <a href="report.html" class="btn btn-dark btn-sm" style="padding:8px 15px;font-size:13px">Report Incident</a>
+      </div>
+    </header>
+  </div>
+
+  <!-- Centered Hero -->
+  <div class="hero-inner">
+    <div class="hero-pill reveal" data-delay="0">
+      <span class="pulse-dot green" id="sys-dot"></span>
+      <span id="sys-status-text">Connecting…</span>
+      <span style="color:var(--text-dim)">·</span>
+      <span class="mono" style="font-size:12px;color:var(--indigo)" id="sys-latency">—</span>
+      <span class="badge badge-cyan" id="ml-badge" style="margin-left:2px">Model Active</span>
+    </div>
+
+    <h1 class="hero-title reveal" data-delay="80">Coordinate road safety &amp; emergency response faster.</h1>
+    <p class="hero-sub reveal" data-delay="160">Real-time collision severity assessment, automated nearest-hospital dispatch, and national STATS19 analytics across the United Kingdom.</p>
+
+    <div class="hero-ctas reveal" data-delay="240">
+      <a href="report.html" class="cta-indigo">
+        Report an Incident
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </a>
+      <a href="login.html" class="cta-white">
+        Staff Portal Login
+      </a>
+    </div>
+  </div>
+
+  <!-- Framed UK Showcase -->
+  <div class="showcase-wrap reveal reveal-scale" data-delay="280" id="network">
+    <div class="showcase-outer">
+      <div class="showcase-inner">
+        <div class="showcase-topbar">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="pulse-dot green" id="stat-dot"></span>
+            <span style="font-size:13px;font-weight:600;color:var(--text)">Live UK Monitoring Network</span>
+          </div>
+          <span style="font-size:12px;color:var(--text-muted)" id="stat-label">&lt; 1s Triage Latency</span>
+        </div>
+        <div id="hero-map"></div>
+        <div class="showcase-stats">
+          <div class="s-stat">
+            <div class="s-stat-lbl">UK Collisions Indexed</div>
+            <div class="s-stat-val" id="hero-total-incidents">101,525</div>
+          </div>
+          <div class="s-stat">
+            <div class="s-stat-lbl">Connected Hospitals</div>
+            <div class="s-stat-val">12</div>
+          </div>
+          <div class="s-stat">
+            <div class="s-stat-lbl">Severity Triage</div>
+            <div class="s-stat-val" style="color:var(--indigo)">&lt; 1s</div>
+          </div>
+          <div class="s-stat">
+            <div class="s-stat-lbl">System Availability</div>
+            <div class="s-stat-val" style="color:var(--slight)">99.9%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Capabilities Band -->
+<section class="section-gray" id="capabilities">
+  <div class="section-inner">
+    <div class="section-head reveal">
+      <h2>Built for dispatchers, officers, and emergency rooms</h2>
+      <p>One connected workflow from roadside reporting to trauma readiness and national collision analytics.</p>
+    </div>
+
+    <div class="features-grid">
+      <div class="feature-card reveal" data-delay="0">
+        <div class="feature-preview indigo">
+          <div>
+            <div style="font-size:11px;font-weight:600;color:var(--indigo);text-transform:uppercase;letter-spacing:.05em">Severity Triage</div>
+            <div style="font-size:20px;font-weight:600;color:var(--text-strong);margin-top:4px">3-Class Classification</div>
+          </div>
+          <span class="badge badge-cyan">STATS19</span>
+        </div>
+        <div class="feature-body">
+          <h3>Instant Incident Assessment</h3>
+          <p>Evaluates road geometry, weather, speed limit, and vehicle factors to classify Slight, Serious, or Fatal collisions immediately.</p>
+        </div>
+      </div>
+
+      <div class="feature-card reveal" data-delay="120">
+        <div class="feature-preview mint">
+          <div>
+            <div style="font-size:11px;font-weight:600;color:var(--slight);text-transform:uppercase;letter-spacing:.05em">Hospital Network</div>
+            <div style="font-size:20px;font-weight:600;color:var(--text-strong);margin-top:4px">Automated Routing</div>
+          </div>
+          <span class="badge badge-online">Live Feed</span>
+        </div>
+        <div class="feature-body">
+          <h3>Nearest Trauma Dispatch</h3>
+          <p>Calculates distance and ETA to the closest UK hospital for Serious and Fatal cases, with optional reporter notes for ER teams.</p>
+        </div>
+      </div>
+
+      <div class="feature-card reveal" data-delay="240">
+        <div class="feature-preview peach">
+          <div>
+            <div style="font-size:11px;font-weight:600;color:var(--serious);text-transform:uppercase;letter-spacing:.05em">Traffic Intelligence</div>
+            <div style="font-size:20px;font-weight:600;color:var(--text-strong);margin-top:4px">Unified Analytics</div>
+          </div>
+          <span class="badge badge-serious">Live Sync</span>
+        </div>
+        <div class="feature-body">
+          <h3>Combined Historical &amp; Live Data</h3>
+          <p>Every newly submitted incident feeds directly into the central UK database, updating national charts and regional hotspot maps.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Bottom CTA -->
+<section class="cta-band reveal">
+  <h2>Ready to report or monitor UK road incidents?</h2>
+  <p>Public reporters can log collisions immediately without an account, while verified staff access dedicated live portals.</p>
+  <div class="hero-ctas">
+    <a href="report.html" class="cta-indigo">Report an Incident</a>
+    <a href="login.html" class="cta-white">Staff Portal Login</a>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="site-footer reveal">
+  <div class="footer-inner">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="nav-brand-mark">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#615FFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      </div>
+      <div>
+        <div style="font-size:15px;font-weight:700;color:var(--text-strong)">SERS</div>
+        <div style="font-size:12px;color:var(--text-muted)">Smart Emergency Response System · UK STATS19</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:20px;font-size:13px">
+      <a href="report.html" style="color:var(--text-muted);text-decoration:none">Report Incident</a>
+      <a href="login.html" style="color:var(--text-muted);text-decoration:none">Staff Login</a>
+      <a href="#top" class="top-btn" title="Back to top">↑</a>
+    </div>
+  </div>
+</footer>
+
+<div id="toast-container"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="assets/api.js?v=11"></script>
+<script src="assets/index.js?v=11"></script>
+</body>
+</html>

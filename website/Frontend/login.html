@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SERS — Staff Login</title>
+  <link rel="stylesheet" href="assets/sers.css?v=11"/>
+  <style>
+    body{background:var(--bg-subtle);min-height:100vh;display:flex}
+    .split{display:grid;grid-template-columns:1fr 1fr;min-height:100vh;width:100%}
+
+    /* Left SaaSly atmospheric branding */
+    .split-left{
+      background:
+        radial-gradient(ellipse 90% 70% at 25% 20%, rgba(147,197,253,0.45) 0%, rgba(199,210,254,0.3) 45%, rgba(255,255,255,0) 80%),
+        linear-gradient(160deg, #EEF4FF 0%, #F5F7FF 50%, #FFFFFF 100%);
+      display:flex;flex-direction:column;justify-content:center;
+      padding:60px 56px 60px 72px;position:relative;border-right:1px solid var(--border);
+    }
+    .brand-logo{display:inline-flex;align-items:center;gap:10px;margin-bottom:40px;text-decoration:none}
+    .brand-mark{width:36px;height:36px;background:#fff;border:1px solid var(--indigo-border);border-radius:10px;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-sm)}
+    .brand-name{font-size:20px;font-weight:700;color:var(--text-strong);letter-spacing:-.03em}
+    .brand-tagline{font-size:clamp(30px,3vw,44px);font-weight:600;color:var(--text-strong);line-height:1.1;letter-spacing:-0.035em;margin-bottom:16px}
+    .brand-tagline .accent{color:var(--indigo)}
+    .brand-desc{font-size:15px;color:var(--text-muted);max-width:410px;line-height:1.65;margin-bottom:36px}
+    .stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:440px}
+    .stat-card{
+      background:rgba(255,255,255,0.85);border:1px solid var(--border);
+      border-radius:12px;padding:14px 16px;box-shadow:var(--shadow-sm);
+    }
+    .stat-num{font-family:'Geist Mono',monospace;font-size:20px;font-weight:600;color:var(--text-strong)}
+    .stat-lbl{font-size:11px;color:var(--text-muted);margin-top:3px;font-weight:500}
+
+    /* Right login */
+    .split-right{
+      background:var(--bg-subtle);
+      display:flex;align-items:center;justify-content:center;padding:40px;
+    }
+    .login-box{
+      background:#FFFFFF;border:1px solid var(--border);
+      border-radius:20px;padding:36px;width:100%;max-width:420px;
+      box-shadow:var(--shadow-lg);
+    }
+    .login-heading{font-size:22px;font-weight:600;color:var(--text-strong);letter-spacing:-.02em;margin-bottom:6px}
+    .login-sub{font-size:13px;color:var(--text-muted);margin-bottom:26px}
+
+    .error-msg{
+      background:var(--fatal-bg);color:var(--fatal);
+      border:1px solid var(--fatal-border);border-radius:var(--r-sm);
+      padding:10px 13px;font-size:12px;margin-bottom:14px;
+    }
+
+    .sign-in-btn{
+      width:100%;padding:11px 16px;
+      background:var(--indigo);color:#fff;
+      border:none;border-radius:var(--r-sm);
+      font-size:14px;font-weight:500;cursor:pointer;
+      display:flex;align-items:center;justify-content:center;gap:8px;
+      transition:all .15s;font-family:inherit;
+    }
+    .sign-in-btn:hover{background:var(--indigo-hover);box-shadow:0 4px 14px rgba(97,95,255,.25)}
+    .sign-in-btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+
+    .demo-section{margin-top:22px;padding-top:18px;border-top:1px dashed var(--border)}
+    .demo-label{font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;text-align:center;margin-bottom:10px}
+    .demo-btns{display:flex;gap:8px}
+    .demo-btn{
+      flex:1;padding:8px 8px;
+      background:var(--surface-2);border:1px solid var(--border);
+      border-radius:var(--r-sm);font-size:12px;font-weight:500;color:var(--text-2);
+      cursor:pointer;text-align:center;transition:all .15s;font-family:inherit;
+    }
+    .demo-btn:hover{background:var(--indigo-dim);border-color:var(--indigo-border);color:var(--indigo)}
+
+    .back-link{text-align:center;margin-top:18px;font-size:12px;color:var(--text-muted)}
+    .back-link a{color:var(--indigo);text-decoration:none;font-weight:500}
+    .back-link a:hover{text-decoration:underline}
+
+    @media(max-width:860px){.split{grid-template-columns:1fr}.split-left{display:none}}
+  </style>
+</head>
+<body>
+<div class="split">
+  <div class="split-left">
+    <a href="index.html" class="brand-logo">
+      <div class="brand-mark">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#615FFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      </div>
+      <span class="brand-name">SERS</span>
+    </a>
+    <h1 class="brand-tagline">Operational portal for <span class="accent">emergency &amp; traffic</span> teams.</h1>
+    <p class="brand-desc">Access live hospital alert feeds, coordinate trauma preparation, and monitor real-time UK road safety intelligence.</p>
+    <div class="stat-row">
+      <div class="stat-card"><div class="stat-num" style="color:var(--indigo)">&lt;1s</div><div class="stat-lbl">Triage Speed</div></div>
+      <div class="stat-card"><div class="stat-num">12</div><div class="stat-lbl">UK Hospitals</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--slight)">JWT</div><div class="stat-lbl">Role Access</div></div>
+    </div>
+  </div>
+
+  <div class="split-right">
+    <div class="login-box">
+      <h2 class="login-heading">Sign in to SERS</h2>
+      <p class="login-sub">Use your verified hospital or traffic authority credentials.</p>
+
+      <div class="error-msg hidden" id="error-msg"></div>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label class="form-label">Work Email</label>
+          <div class="input-icon-wrap">
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            <input type="email" id="email" class="form-control" placeholder="name@sers.uk" required autocomplete="email"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <div class="input-icon-wrap">
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" id="password" class="form-control" placeholder="••••••••" required autocomplete="current-password"/>
+          </div>
+        </div>
+        <button type="submit" class="sign-in-btn" id="sign-in-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          Sign In
+        </button>
+      </form>
+
+      <div class="demo-section">
+        <div class="demo-label">Quick Demo Access</div>
+        <div class="demo-btns">
+          <button class="demo-btn" onclick="fillDemo('doctor')">ER Doctor</button>
+          <button class="demo-btn" onclick="fillDemo('officer')">Traffic Officer</button>
+          <button class="demo-btn" onclick="fillDemo('admin')">Admin</button>
+        </div>
+      </div>
+      <div class="back-link">No account needed to <a href="report.html">report an incident</a> · <a href="index.html">Back to home</a></div>
+    </div>
+  </div>
+</div>
+<div id="toast-container"></div>
+<script src="assets/api.js?v=11"></script>
+<script src="assets/login.js?v=11"></script>
+</body>
+</html>
