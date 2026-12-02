@@ -1,0 +1,1 @@
+# Keeps the empty database/ directory tracked in Git while *.db files are ignored.
