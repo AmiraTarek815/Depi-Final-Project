@@ -62,4 +62,110 @@ SERS follows a **3-Tier Layered Modular Monolith** architecture:
 
 ## Dataset & Data Engineering Pipeline
 
-* **Source:** [UK Department for Transport (DfT) — Road Safety Open Data (STATS19)](https://www.gov.uk/government/statistical-data-sets/road-safety-open-data),
+* **Source:** [UK Department for Transport (DfT) — Road Safety Open Data (STATS19)](https://www.gov.uk/government/statistical-data-sets/road-safety-open-data), **2025 Final Validated Release** (`50.1 MB` across `Collisions`, `Vehicles`, and `Casualties` CSVs).
+* **Decoding & Database (`Final_Decoding_Dataframes.ipynb` & `Database.ipynb`):** Translated numeric STATS19 codes into readable labels and loaded all three normalized tables into `road_safety.db` with enforced foreign keys.
+* **Cleaning & Feature Engineering (`Cleaning.ipynb`):**
+  * Dropped target-leaking, constant, and high-cardinality columns based on a structured feature audit.
+  * Standardized `-1` and text unknown tokens into `NaN` / `"Unknown"` and applied domain-aware imputation (e.g., `0 cc` for non-motorized vehicles, type medians for motor vehicles).
+  * Consolidated granular categories and aggregated vehicle/casualty risk flags (`has_two_wheeler`, `any_overturned`, `any_left_road`, `has_pedestrian`) into a unified collision-level dataset.
+
+---
+
+## Machine Learning Benchmark & Pipeline
+
+Evaluated **9 classification algorithms** on the unified 2025 dataset (with post-split outlier clipping, `log1p` transform, `StandardScaler`, and `SMOTE` oversampling):
+
+| Rank | Model | Test Accuracy | Train Accuracy | Weighted F1 |
+| :---: | :--- | :---: | :---: | :---: |
+| 1 | Gradient Boosting | 74.90% | 75.07% | 0.6859 |
+| 2 | XGBoost | 74.85% | 74.81% | 0.6808 |
+| 3 | Neural Network (MLP) | 74.60% | 74.64% | 0.6799 |
+| **4** | **Random Forest (Deployed)** | **74.23%** | **75.06%** | **0.6481** |
+| 5 | AdaBoost | 74.16% | 74.04% | 0.6507 |
+
+* **Production Artifact (`notebooks/Pipeline.ipynb` → `model/accident_severity_pipeline.joblib`):** Packages custom feature clipping (`FunctionTransformer`), `ColumnTransformer` (`StandardScaler`, `OrdinalEncoder`, `OneHotEncoder`), and the trained classifier into a single reproducible artifact loaded once at FastAPI startup.
+
+---
+
+## Project Structure
+
+```text
+Depi-Final-Project/
+├── database/
+│   └── road_safety.db                  # Auto-downloaded from GitHub Releases on first run
+├── docs/
+│   ├── Final Project Documentation.pdf # Full SDLC, UML, ERD & API specification
+│   ├── SERS_Presentation.pdf           # Project defense slide deck
+│   └── UK_Road_Casualty_2025_Column_Guide.docx
+├── model/
+│   └── accident_severity_pipeline.joblib # Serialized scikit-learn ML pipeline
+├── notebooks/
+│   ├── Final_Decoding_Dataframes.ipynb # Numeric code → plain English decoding
+│   ├── Database.ipynb                  # SQLite schema creation & SQL exploration
+│   ├── Cleaning.ipynb                  # Auditing, missing standardization, imputation & joins
+│   ├── modeling.ipynb                  # EDA, SMOTE & 9-model benchmark
+│   └── Pipeline.ipynb                  # End-to-end ColumnTransformer + joblib export
+├── website/
+│   ├── Backend/
+│   │   ├── main.py                     # FastAPI entry point, lifespan pre-loading & Dash mount
+│   │   ├── database.py                 # SQLAlchemy ORM models, Haversine & UK hospital seeding
+│   │   ├── auth.py                     # JWT authentication, RBAC & HMAC note signing
+│   │   ├── preprocessing.py            # Custom transformers for joblib pipeline loading
+│   │   ├── dashboard.py                # Embedded Plotly/Dash analytics application
+│   │   ├── routers/
+│   │   │   ├── auth_router.py          # /api/v1/auth endpoints
+│   │   │   ├── incidents_router.py     # /api/v1/incidents/report + live STATS19 sync
+│   │   │   ├── alerts_router.py        # /api/v1/alerts/live + acknowledgement
+│   │   │   └── dashboard_router.py     # /api/v1/dashboard/metrics (cached + live merge)
+│   │   └── services/
+│   │       └── ml_service.py           # 24-feature builder & sub-second inference
+│   └── Frontend/
+│       ├── index.html                  # Landing page & live system status
+│       ├── login.html                  # Role-based authentication portal
+│       ├── report.html                 # Emergency Dispatcher Incident Desk
+│       ├── hospital.html               # Hospital Live Emergency Alert Feed
+│       ├── dashboard.html              # Traffic Intelligence Analytics Dashboard
+│       └── assets/                     # Modular JS API clients & CSS stylesheets
+└── requirements.txt
+```
+
+---
+
+## Installation & Local Setup
+
+### 1. Clone the Repository
+```bash
+git clone [https://github.com/AmiraTarek815/Depi-Final-Project.git](https://github.com/AmiraTarek815/Depi-Final-Project.git)
+cd Depi-Final-Project
+```
+
+### 2. Create & Activate a Virtual Environment
+```bash
+python -m venv venv
+
+# Windows (PowerShell)
+.\venv\Scripts\Activate.ps1
+
+# macOS / Linux
+source venv/bin/activate
+```
+
+### 3. Install Dependencies
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Run the Application
+> **Note:** On first startup, `database.py` will automatically download `road_safety.db` from GitHub Releases if it is not present in `database/`, and seed the 12 UK hospitals and demo user accounts.
+
+```bash
+cd website/Backend
+uvicorn main:app --reload --host 127.0.0.1 --port 8000
+```
+
+### 5. Access the Platform
+* **Web Application:** `http://127.0.0.1:8000/app`
+* **Interactive API Docs (Swagger UI):** `http://127.0.0.1:8000/docs`
+* **Embedded Dash Analytics:** `http://127.0.0.1:8000/analytics/`
+* **Health Check:** `http://127.0.0.1:8000/api/v1/health`
+```
