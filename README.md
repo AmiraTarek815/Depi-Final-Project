@@ -12,7 +12,7 @@
 When a road accident occurs, manual severity assessment and emergency coordination often lead to critical delays in ambulance dispatch and ER bed preparation. **SERS** solves this with a 4-stage automated workflow:
 
 1. **Data Engineering & Relational Modeling:** Built on the official 2025 UK STATS19 dataset (`50.1 MB` across `Collisions`, `Vehicles`, and `Casualties`). Decoded numeric codes into human-readable labels, structured a normalized SQLite database (`road_safety.db`), removed target-leaking features, applied domain-aware imputation (e.g., `0 cc` for non-motorized vehicles), and aggregated vehicle/casualty risk indicators per collision.
-2. **Machine Learning Pipeline (`< 1s` Inference):** Benchmarked 9 classification algorithms and calibrated our production pipeline using **class-balanced weighting** to prioritize life-saving sensitivity (Recall) on severe and fatal crashes over raw majority-class accuracy, packaging preprocessing + inference into a single serialized artifact (`accident_severity_pipeline.joblib`).
+2. **Machine Learning Pipeline (`< 1s` Inference):** Calibrated our production pipeline using **class-balanced weighting** to prioritize life-saving sensitivity (Recall) on severe and fatal crashes over raw majority-class accuracy, packaging preprocessing + inference into a single serialized artifact (`accident_severity_pipeline.joblib`).
 3. **FastAPI Backend & Haversine Hospital Routing:** When a dispatcher submits an incident and the model predicts **Fatal** or **Serious** severity, the backend computes exact great-circle distances (`haversine_km`) across **12 seeded UK hospitals**, estimates ambulance ETA, dispatches an instant alert to the nearest hospital, and syncs the new report directly into the historical STATS19 tables (`LIVE-` prefix) with automatic cache invalidation.
 4. **Role-Based Web Application & Live Analytics:** Delivers tailored views secured by JWT & RBAC — an **Incident Desk** for dispatchers, a prioritized **Live Emergency Feed** for hospital doctors, and an interactive **Traffic Intelligence Dashboard** with hotspot heatmaps for traffic analysts.
 
@@ -71,20 +71,8 @@ SERS follows a **3-Tier Layered Modular Monolith** architecture:
 
 ---
 
-## Machine Learning Benchmark & Production Pipeline
+## Class-Balanced Production ML Pipeline (`Pipeline.ipynb` → `accident_severity_pipeline.joblib`)
 
-### 1. Baseline 9-Model Benchmark (`modeling.ipynb`)
-Evaluated **9 classification algorithms** on the unified 2025 dataset (with post-split outlier clipping, `log1p` transform, and `StandardScaler`):
-
-| Rank | Model | Test Accuracy | Train Accuracy | Weighted F1 |
-| :---: | :--- | :---: | :---: | :---: |
-| 1 | Gradient Boosting | 74.90% | 75.07% | 0.6859 |
-| 2 | XGBoost | 74.85% | 74.81% | 0.6808 |
-| 3 | Neural Network (MLP) | 74.60% | 74.64% | 0.6799 |
-| 4 | Random Forest | 74.23% | 75.06% | 0.6481 |
-| 5 | AdaBoost | 74.16% | 74.04% | 0.6507 |
-
-### 2. Class-Balanced Production Pipeline (`Pipeline.ipynb` → `accident_severity_pipeline.joblib`)
 Because the STATS19 dataset is heavily skewed toward minor incidents (`~73.7% Slight`), uncalibrated models achieved ~74% overall accuracy by predicting almost exclusively `Slight` (resulting in **4% Recall on Serious** and **0% Recall on Fatal**).
 
 In emergency response, missing a life-threatening crash (`False Negative`) is far costlier than dispatching a precautionary hospital alert. By applying **class-balanced weighting** inside our end-to-end `scikit-learn` pipeline (`FunctionTransformer` + `ColumnTransformer` + Classifier), we traded overall accuracy (`62.0%`, `0.65 Weighted F1`) to dramatically improve minority-class detection:
@@ -114,7 +102,7 @@ Depi-Final-Project/
 │   ├── Final_Decoding_Dataframes.ipynb # Numeric code → plain English decoding
 │   ├── Database.ipynb                  # SQLite schema creation & SQL exploration
 │   ├── Cleaning.ipynb                  # Auditing, missing standardization, imputation & joins
-│   ├── modeling.ipynb                  # EDA, SMOTE & 9-model benchmark
+│   ├── modeling.ipynb                  # EDA, SMOTE & model evaluation
 │   └── Pipeline.ipynb                  # End-to-end ColumnTransformer + joblib export
 ├── website/
 │   ├── Backend/
