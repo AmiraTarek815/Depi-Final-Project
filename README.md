@@ -14,7 +14,6 @@
 * **Web Application:** [https://depi-final-project-production-e4ce485d.up.railway.app/app](https://depi-final-project-production-e4ce485d.up.railway.app/app)
 * **Interactive API Documentation (Swagger UI):** [https://depi-final-project-production-e4ce485d.up.railway.app/docs](https://depi-final-project-production-e4ce485d.up.railway.app/docs)
 * **Embedded Dash Analytics:** [https://depi-final-project-production-e4ce485d.up.railway.app/analytics/](https://depi-final-project-production-e4ce485d.up.railway.app/analytics/)
-* **System Health Check:** [https://depi-final-project-production-e4ce485d.up.railway.app/api/v1/health](https://depi-final-project-production-e4ce485d.up.railway.app/api/v1/health)
 
 ---
 
