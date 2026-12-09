@@ -2,8 +2,19 @@
 
 **AI-Powered Road Accident Severity Prediction & Automated Hospital Dispatch Platform**
 
+**Live Deployment:** [https://depi-final-project-production-e4ce485d.up.railway.app](https://depi-final-project-production-e4ce485d.up.railway.app)
+
 > **Digital Egypt Pioneers Initiative (DEPI) — Capstone Project (IBM Data Science Track)**  
 > An end-to-end intelligent emergency management web application built on the **2025 UK Road Safety Open Dataset (STATS19)**. SERS replaces manual accident triage with sub-second Machine Learning severity classification, automated Haversine-based nearest-hospital alerting, and real-time traffic hotspot analytics.
+
+---
+
+## Live Links
+
+* **Web Application:** [https://depi-final-project-production-e4ce485d.up.railway.app/app](https://depi-final-project-production-e4ce485d.up.railway.app/app)
+* **Interactive API Documentation (Swagger UI):** [https://depi-final-project-production-e4ce485d.up.railway.app/docs](https://depi-final-project-production-e4ce485d.up.railway.app/docs)
+* **Embedded Dash Analytics:** [https://depi-final-project-production-e4ce485d.up.railway.app/analytics/](https://depi-final-project-production-e4ce485d.up.railway.app/analytics/)
+* **System Health Check:** [https://depi-final-project-production-e4ce485d.up.railway.app/api/v1/health](https://depi-final-project-production-e4ce485d.up.railway.app/api/v1/health)
 
 ---
 
@@ -162,7 +173,7 @@ cd website/Backend
 uvicorn main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-### 5. Access the Platform
+### 5. Access the Platform Locally
 * **Web Application:** `http://127.0.0.1:8000/app`
 * **Interactive API Docs (Swagger UI):** `http://127.0.0.1:8000/docs`
 * **Embedded Dash Analytics:** `http://127.0.0.1:8000/analytics/`
