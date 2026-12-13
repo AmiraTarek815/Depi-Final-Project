@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>SERS — Report an Incident</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-  <link rel="stylesheet" href="assets/sers.css?v=11"/>
+  <link rel="stylesheet" href="assets/sers.css?v=12"/>
   <style>
     body{background:var(--bg-subtle)}
     .page-header{
@@ -93,6 +93,22 @@
     .hospital-info-card{margin:0 18px 16px;background:var(--indigo-dim);border:1px solid var(--indigo-border);border-radius:12px;padding:14px}
 
     @media(max-width:1100px){.content-grid{grid-template-columns:1fr;height:auto}.right-panel{position:static}}
+    @media(max-width:640px){
+      .page-header{padding:10px 14px;gap:8px;flex-wrap:wrap}
+      .page-header-actions{gap:6px;flex-wrap:wrap}
+      #sys-badge{display:none}
+      .content-grid{padding:14px;gap:14px}
+      #incident-map{height:240px}
+      .form-grid{grid-template-columns:1fr;gap:12px}
+      .conf-ring{flex-wrap:wrap;gap:14px;padding:14px}
+      .hospital-info-card{margin:0 14px 14px;padding:12px}
+      .steps{padding:0 14px 14px}
+      .prob-bars{padding:0 14px 14px}
+    }
+    @media(max-width:480px){
+      .hospital-note-actions{flex-direction:column;align-items:stretch !important}
+      .hospital-note-actions button{width:100%}
+    }
   </style>
 </head>
 <body>
@@ -101,7 +117,7 @@
     <div class="mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#615FFF" stroke-width="2.2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
     <span class="name">SERS</span>
   </a>
-  <div style="display:flex;align-items:center;gap:10px">
+  <div class="page-header-actions" style="display:flex;align-items:center;gap:10px">
     <span class="badge badge-online" id="sys-badge"><span class="pulse-dot green" id="sys-badge-dot" style="width:6px;height:6px"></span> <span id="sys-badge-text">System Online</span></span>
     <a href="index.html" class="btn btn-ghost btn-sm">← Home</a>
     <a href="login.html" class="btn btn-dark btn-sm">Staff Login</a>
@@ -315,7 +331,7 @@
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
               </div>
               <div>
-                <div style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13px" id="infer-time">—</div>
+                <div style="font-family:'Geist Mono',monospace;font-weight:700;font-size:13px" id="infer-time">—</div>
                 <div style="font-size:10px;color:var(--text-dim)">Inference time</div>
               </div>
             </div>
@@ -358,7 +374,7 @@
           <div class="divider" style="margin:10px 0"></div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--cyan);margin-bottom:6px">💬 Optional Note for Emergency Team</div>
           <textarea id="alert-note-input" class="form-control" rows="2" maxlength="500" placeholder="Optional details for paramedics / ER (e.g. trapped passenger, heavy bleeding, blocked lane)..." style="font-size:12px;resize:vertical;margin-bottom:8px"></textarea>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <div class="hospital-note-actions" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
             <span id="alert-note-status" style="font-size:11px;color:var(--text-dim)">Optional · Sent directly to alerted hospital</span>
             <button type="button" id="send-note-btn" class="btn btn-outline-cyan btn-sm">Send Note</button>
           </div>
@@ -377,7 +393,7 @@
 <div id="toast-container"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<script src="assets/api.js?v=11"></script>
-<script src="assets/report.js?v=11"></script>
+<script src="assets/api.js?v=12"></script>
+<script src="assets/report.js?v=12"></script>
 </body>
 </html>

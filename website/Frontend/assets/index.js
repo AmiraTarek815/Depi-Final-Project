@@ -19,9 +19,13 @@ const map = L.map('hero-map', {
 addUkTileLayer(map, 5.75);
 map.fitBounds(UK_BOUNDS, { padding: [14, 14] });
 
-// Force tile render after layout settles
+// Force tile render after layout settles and on viewport resize
 setTimeout(() => { map.invalidateSize(); map.fitBounds(UK_BOUNDS, { padding: [14, 14] }); }, 150);
 setTimeout(() => { map.invalidateSize(); map.fitBounds(UK_BOUNDS, { padding: [14, 14] }); }, 600);
+window.addEventListener('resize', () => {
+  map.invalidateSize();
+  map.fitBounds(UK_BOUNDS, { padding: [14, 14] });
+});
 
 // Demo incident pins across UK
 const DEMO = [
@@ -134,6 +138,23 @@ if (topBtn) {
     e.preventDefault();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
+}
+
+// Responsive mobile nav menu toggle
+const navToggleBtn  = document.getElementById('nav-toggle-btn');
+const mobileNavMenu = document.getElementById('mobile-nav-menu');
+if (navToggleBtn && mobileNavMenu) {
+  const closeMobileNav = () => {
+    mobileNavMenu.classList.remove('open');
+    navToggleBtn.setAttribute('aria-expanded', 'false');
+  };
+  navToggleBtn.addEventListener('click', () => {
+    const isOpen = mobileNavMenu.classList.toggle('open');
+    navToggleBtn.setAttribute('aria-expanded', String(isOpen));
+  });
+  mobileNavMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', closeMobileNav));
+  window.addEventListener('resize', () => { if (window.innerWidth > 900) closeMobileNav(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMobileNav(); });
 }
 
 }); // end DOMContentLoaded

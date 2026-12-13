@@ -51,7 +51,7 @@ def _get_data():
     whenever new rows are added to `collision` in road_safety.db.
     """
     with _DATA_LOCK:
-        conn = sqlite3.connect(DB_PATH)
+        conn = sqlite3.connect(DB_PATH, timeout=10.0)
         try:
             cur_count = conn.execute("SELECT COUNT(*) FROM collision").fetchone()[0]
             if cur_count == _DATA_CACHE["count"] and _DATA_CACHE["collision"] is not None:

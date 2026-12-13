@@ -229,6 +229,7 @@ function focusIncidentOnMap(id, lat, lng) {
   renderRecentTable(lastRecent);
   const mapEl = document.getElementById('heatmap');
   if (mapEl) mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  heatMap.invalidateSize();
   heatMap.setView([lat, lng], 12, { animate: true });
   const marker = liveMarkersById.get(id);
   if (marker) {
@@ -283,9 +284,11 @@ function exportReport() {
 
   const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
   const blob = new Blob([csv], { type:'text/csv' });
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  a.href = url;
   a.download = `sers-report-${new Date().toISOString().slice(0,10)}.csv`;
   a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
   showToast('CSV report downloaded.', 'success');
 }

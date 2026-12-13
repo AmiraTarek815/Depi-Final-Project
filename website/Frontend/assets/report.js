@@ -28,6 +28,12 @@ let submitting       = false;
 let confChart        = null;
 let pageInited       = false;
 let currentAlertInfo = null;
+let resultTimers     = [];
+
+function clearResultTimers() {
+  resultTimers.forEach(t => clearTimeout(t));
+  resultTimers = [];
+}
 
 // ── DOM helpers ───────────────────────────────────────────────────────────────
 const $  = id => document.getElementById(id);
@@ -123,6 +129,7 @@ function initMap() {
   setTimeout(() => { map.invalidateSize(); map.fitBounds(UK_BOUNDS, { padding: [10, 10] }); }, 100);
   setTimeout(() => map.invalidateSize(), 400);
   setTimeout(() => map.invalidateSize(), 800);
+  window.addEventListener('resize', () => { if (map) map.invalidateSize(); });
 
   map.on('click', e => setLocation(
     parseFloat(e.latlng.lat.toFixed(6)),
@@ -191,6 +198,7 @@ function initTogglePills() {
 // ── Reset ─────────────────────────────────────────────────────────────────────
 function initResetBtn() {
   $('reset-btn').addEventListener('click', () => {
+    clearResultTimers();
     try { sessionStorage.removeItem('sers_last_report'); } catch {}
     selectedLat = selectedLng = null;
     [incidentMarker, hospitalMarker, routeLine].forEach(l => { if (l) l.remove(); });
@@ -244,6 +252,9 @@ async function handleReportSubmit(e) {
     return;
   }
 
+  clearResultTimers();
+  [hospitalMarker, routeLine].forEach(l => { if (l) l.remove(); });
+  hospitalMarker = routeLine = null;
   submitting = true;
   const btn = $('submit-btn');
   btn.disabled = true;
@@ -348,17 +359,17 @@ function renderResult(res) {
   $('step-logged').querySelector('.step-text').textContent = `Incident #${res.incident_id} logged`;
 
   // Step 2 — AI
-  setTimeout(() => $('step-ai').classList.add('done'), 350);
+  resultTimers.push(setTimeout(() => $('step-ai').classList.add('done'), 350));
 
   // Step 3 — alert / hospital
   currentAlertInfo = res.alert_info || null;
   if (res.alert_info) {
     const ai = res.alert_info;
-    setTimeout(() => {
+    resultTimers.push(setTimeout(() => {
       $('step-alert').classList.add('done');
       $('step-alert').querySelector('.step-text').textContent =
-        `Alert → ${escapeHtml(ai.hospital_name)} (${ai.distance_km} km, ETA ${ai.eta_minutes} min)`;
-      $('hospital-name').textContent  = escapeHtml(ai.hospital_name);
+        `Alert → ${ai.hospital_name} (${ai.distance_km} km, ETA ${ai.eta_minutes} min)`;
+      $('hospital-name').textContent  = ai.hospital_name;
       $('hospital-phone').textContent = ai.contact_phone || '—';
       $('hospital-dist').textContent  = `${ai.distance_km} km`;
       $('hospital-eta').textContent   = `${ai.eta_minutes} min`;
@@ -378,7 +389,7 @@ function renderResult(res) {
 
         hospitalMarker = L.marker([ai.hospital_lat, ai.hospital_lng], {
           icon: L.divIcon({ className:'', html: HOSP, iconSize:[26,26], iconAnchor:[13,13] }),
-        }).addTo(map).bindPopup(`<b>${escapeHtml(ai.hospital_name)}</b><br>${ai.contact_phone || ''}`);
+        }).addTo(map).bindPopup(`<b>${escapeHtml(ai.hospital_name)}</b><br>${escapeHtml(ai.contact_phone || '')}`);
 
         routeLine = L.polyline(
           [[selectedLat, selectedLng],[ai.hospital_lat, ai.hospital_lng]],
@@ -387,12 +398,12 @@ function renderResult(res) {
 
         map.fitBounds(routeLine.getBounds(), { padding:[50, 50] });
       }
-    }, 700);
+    }, 700));
   } else {
     $('step-alert').querySelector('.step-text').textContent = 'No alert needed (Slight severity)';
     $('hospital-name').textContent = 'N/A';
     $('hospital-info').classList.add('hidden');
-    setTimeout(() => $('step-alert').classList.add('done'), 700);
+    resultTimers.push(setTimeout(() => $('step-alert').classList.add('done'), 700));
   }
 
   const toastType = { Fatal:'error', Serious:'warning', Slight:'success' }[sev] || 'info';

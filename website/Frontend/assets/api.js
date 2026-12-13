@@ -179,7 +179,8 @@ function buildSidebar(activePage) {
   if (role === 'ADMIN')                       links.push({ href:'report.html',    icon: NAV_ICONS.report,    label:'Incident Desk', page:'report'    });
 
   return `
-  <aside class="sidebar">
+  <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="closeMobileSidebar()"></div>
+  <aside class="sidebar" id="app-sidebar">
     <div class="sidebar-logo">
       <div class="sidebar-logo-icon">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#615FFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
@@ -188,7 +189,7 @@ function buildSidebar(activePage) {
     </div>
     <nav class="sidebar-nav">
       ${links.map(l => `
-        <a href="${l.href}" class="nav-item ${l.page===activePage?'active':''}">
+        <a href="${l.href}" onclick="closeMobileSidebar()" class="nav-item ${l.page===activePage?'active':''}">
           ${l.icon}<span>${l.label}</span>
         </a>`).join('')}
     </nav>
@@ -207,6 +208,28 @@ function buildSidebar(activePage) {
     </div>
   </aside>`;
 }
+
+function toggleMobileSidebar() {
+  const sb = document.getElementById('app-sidebar');
+  const bd = document.getElementById('sidebar-backdrop');
+  if (!sb) return;
+  const open = sb.classList.toggle('mobile-open');
+  if (bd) bd.classList.toggle('open', open);
+}
+
+function closeMobileSidebar() {
+  const sb = document.getElementById('app-sidebar');
+  const bd = document.getElementById('sidebar-backdrop');
+  if (sb) sb.classList.remove('mobile-open');
+  if (bd) bd.classList.remove('open');
+}
+
+window.addEventListener('resize', () => {
+  if (window.innerWidth > 640) closeMobileSidebar();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeMobileSidebar();
+});
 
 // ── Shared UK Map Helpers (OpenStreetMap — locked to UK) ──────────────────────
 const UK_BOUNDS     = [[49.85, -6.3], [58.75, 1.85]];

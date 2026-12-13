@@ -40,10 +40,11 @@ function playBeep() {
 
   document.getElementById('sidebar-mount').innerHTML = buildSidebar('hospital');
   document.getElementById('detail-topbar-name').textContent =
-    user.hospital_id ? '' : 'All Hospitals';
+    user.hospital_id ? 'Assigned Hospital' : 'All Hospitals';
 
   loadAlerts();
   setInterval(loadAlerts, 3000);
+  window.addEventListener('resize', () => { if (detailMap) detailMap.invalidateSize(); });
 })();
 
 // ── Filter tabs ───────────────────────────────────────────────────────────────
@@ -159,7 +160,7 @@ function renderFeed(list) {
         </div>
       </div>
       <div style="display:flex;gap:12px;font-size:11px;color:var(--text-dim);flex-wrap:wrap">
-        <span>📍 ${a.distance_km ? a.distance_km + ' km' : '—'}</span>
+        <span>📍 ${a.distance_km != null ? a.distance_km + ' km' : '—'}</span>
         <span>⏱ ${timeAgo(a.sent_at)}</span>
         ${a.hospital ? `<span>🏥 ${escapeHtml(a.hospital.name)}</span>` : ''}
         ${a.note ? `<span style="color:var(--cyan);font-weight:600">💬 Note</span>` : ''}
@@ -175,6 +176,10 @@ function selectAlert(id) {
   if (!a) return;
   renderFeed(alerts);  // re-render to show selection highlight
   renderDetail(a);
+  if (window.innerWidth <= 900) {
+    const dp = document.getElementById('detail-panel');
+    if (dp) dp.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 }
 
 function renderDetail(a) {
@@ -248,7 +253,7 @@ function renderDetail(a) {
 function renderDetailMap(a) {
   const inc  = a.incident || {};
   const hosp = a.hospital || {};
-  if (!inc.latitude) return;
+  if (inc.latitude == null || inc.longitude == null) return;
 
   if (!detailMap) {
     detailMap = L.map('detail-map', {
@@ -302,5 +307,9 @@ async function acknowledgeSelected() {
   } catch (err) {
     showToast('Error: ' + err.message, 'error');
     btn.disabled = false;
+    btn.innerHTML = `
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+      </svg> Confirm Receipt &amp; Prepare Emergency Room`;
   }
 }

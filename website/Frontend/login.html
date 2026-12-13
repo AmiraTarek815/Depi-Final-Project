@@ -4,7 +4,7 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>SERS — Staff Login</title>
-  <link rel="stylesheet" href="assets/sers.css?v=11"/>
+  <link rel="stylesheet" href="assets/sers.css?v=12"/>
   <style>
     body{background:var(--bg-subtle);min-height:100vh;display:flex}
     .split{display:grid;grid-template-columns:1fr 1fr;min-height:100vh;width:100%}
@@ -76,7 +76,18 @@
     .back-link a{color:var(--indigo);text-decoration:none;font-weight:500}
     .back-link a:hover{text-decoration:underline}
 
-    @media(max-width:860px){.split{grid-template-columns:1fr}.split-left{display:none}}
+    .mobile-brand{display:none;align-items:center;justify-content:center;gap:9px;margin-bottom:18px;text-decoration:none}
+    @media(max-width:860px){
+      .split{grid-template-columns:1fr}
+      .split-left{display:none}
+      .split-right{padding:24px 16px;flex-direction:column}
+      .mobile-brand{display:inline-flex}
+    }
+    @media(max-width:480px){
+      .login-box{padding:24px 18px;border-radius:16px}
+      .demo-btns{flex-wrap:wrap}
+      .demo-btn{min-width:calc(50% - 4px)}
+    }
   </style>
 </head>
 <body>
@@ -98,6 +109,12 @@
   </div>
 
   <div class="split-right">
+    <a href="index.html" class="mobile-brand">
+      <div class="brand-mark">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#615FFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      </div>
+      <span class="brand-name">SERS</span>
+    </a>
     <div class="login-box">
       <h2 class="login-heading">Sign in to SERS</h2>
       <p class="login-sub">Use your verified hospital or traffic authority credentials.</p>
@@ -138,7 +155,7 @@
   </div>
 </div>
 <div id="toast-container"></div>
-<script src="assets/api.js?v=11"></script>
-<script src="assets/login.js?v=11"></script>
+<script src="assets/api.js?v=12"></script>
+<script src="assets/login.js?v=12"></script>
 </body>
 </html>

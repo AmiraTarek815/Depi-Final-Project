@@ -48,7 +48,42 @@ def load_pipeline() -> None:
 
 
 # ── Feature mapping tables ─────────────────────────────────────────────────────
-_WEATHER_MAP = {
+# Trained model categories (from Pipeline.ipynb / Cleaning.ipynb)
+_WEATHER_MODEL_MAP = {
+    "Fine":       "Fine",
+    "Rain":       "Raining",
+    "Heavy Rain": "Raining",
+    "Snow":       "Fog, Mist or Snow",
+    "Fog":        "Fog, Mist or Snow",
+    "Wind":       "Fine",
+}
+
+_LIGHT_MODEL_MAP = {
+    "Daylight":    "Daylight",
+    "Dark - Lit":  "Darkness - lights lit",
+    "Dark - Unlit":"Darkness - Unlit or No Lighting",
+    "Dawn/Dusk":   "Darkness - lighting unknown",
+}
+
+_SURFACE_MODEL_MAP = {
+    "Dry":                  "Dry",
+    "Wet or damp":          "Wet or Flooded",
+    "Wet or Flooded":       "Wet or Flooded",
+    "Flood over 3cm deep":  "Wet or Flooded",
+    "Flood over 3cm. deep": "Wet or Flooded",
+    "Snow":                 "Snow or Ice",
+    "Frost or ice":         "Snow or Ice",
+    "Snow or Ice":          "Snow or Ice",
+}
+
+_JUNCTION_MODEL_MAP = {
+    "Roundabout":       "Other junction",
+    "Mini roundabout":  "Other junction",
+    "More than 4 arms": "Junction with more than four arms (not roundabout)",
+}
+
+# Decoded STATS19 labels for road_safety.db historical table sync
+_WEATHER_STATS19_MAP = {
     "Fine":       "Fine no high winds",
     "Rain":       "Raining no high winds",
     "Heavy Rain": "Raining + high winds",
@@ -57,7 +92,7 @@ _WEATHER_MAP = {
     "Wind":       "Fine + high winds",
 }
 
-_LIGHT_MAP = {
+_LIGHT_STATS19_MAP = {
     "Daylight":    "Daylight",
     "Dark - Lit":  "Darkness - lights lit",
     "Dark - Unlit":"Darkness - no lighting",
@@ -88,31 +123,25 @@ _TWO_WHEELER = {"Motorcycle", "Bicycle"}
 # ── Feature builder ────────────────────────────────────────────────────────────
 def build_model_input(data) -> dict:
     """
-    Map a ReportRequest to the full feature vector expected by the pipeline.
-
-    Key fixes applied vs. original code:
-    - Motorway → Dual carriageway (not Single carriageway)
-    - first_road_class overridden to "Motorway" when road_type is Motorway
-    - has_two_wheeler: explicit True is never overwritten by vehicle_type default
-    - road_surface_conditions: auto-inferred from weather when not supplied
+    Map a ReportRequest to the exact 24-feature schema expected by the trained pipeline.
     """
     from datetime import datetime, timezone
     now = datetime.now(timezone.utc)
 
     weather_key   = data.weather   or "Fine"
+    light_key     = data.light     or "Daylight"
     road_type_key = data.road_type or "Single Carriageway"
 
-    # road surface: use explicit value if supplied; otherwise infer from weather
-    surface = data.road_surface_conditions
-    if not surface:
-        surface = _SURFACE_FROM_WEATHER.get(weather_key, "Dry")
+    raw_surface = data.road_surface_conditions or _SURFACE_FROM_WEATHER.get(weather_key, "Dry")
+    model_surface = _SURFACE_MODEL_MAP.get(raw_surface, raw_surface)
 
-    # first_road_class: motorway roads should carry the Motorway class
     first_class = data.first_road_class or "A"
     if road_type_key == "Motorway":
-        first_class = "Motorway"
+        first_class = "Motorway or A(M)"
 
-    # has_two_wheeler: explicit flag wins; also set when vehicle_type is a two-wheeler
+    raw_junction = data.junction_detail or "Not at junction or within 20 metres"
+    model_junction = _JUNCTION_MODEL_MAP.get(raw_junction, raw_junction)
+
     two_wheeler = bool(data.has_two_wheeler) or (
         (data.vehicle_type or "") in _TWO_WHEELER
     )
@@ -124,15 +153,15 @@ def build_model_input(data) -> dict:
         "first_road_class": first_class,
         "road_type":        _ROAD_MAP.get(road_type_key, road_type_key),
         "speed_limit":      data.speed_limit or 30,
-        "junction_detail":  data.junction_detail or "Not at junction or within 20 metres",
+        "junction_detail":  model_junction,
         "second_road_class": data.second_road_class or "Unclassified",
         "pedestrian_crossing": (
             data.pedestrian_crossing
-            or "No physical crossing facilities within 50 metres"
+            or "No physical crossing facility within 50m"
         ),
-        "light_conditions":  _LIGHT_MAP.get(data.light or "Daylight", data.light or "Daylight"),
-        "weather_conditions": _WEATHER_MAP.get(weather_key, weather_key),
-        "road_surface_conditions": surface,
+        "light_conditions":  _LIGHT_MODEL_MAP.get(light_key, light_key),
+        "weather_conditions": _WEATHER_MODEL_MAP.get(weather_key, weather_key),
+        "road_surface_conditions": model_surface,
         "urban_or_rural_area": data.urban_or_rural_area or "Urban",
         "did_police_officer_attend_scene_of_accident": (
             data.did_police_officer_attend_scene_of_accident or "No"
@@ -152,6 +181,21 @@ def build_model_input(data) -> dict:
         "mean_casualty_age": (
             data.mean_casualty_age if data.mean_casualty_age is not None else 35.0
         ),
+    }
+
+
+def build_stats19_sync_row(data, model_input: dict) -> dict:
+    """Build decoded STATS19 labels for synchronizing road_safety.db `collision` table."""
+    weather_key   = data.weather   or "Fine"
+    light_key     = data.light     or "Daylight"
+    road_type_key = data.road_type or "Single Carriageway"
+    raw_surface   = data.road_surface_conditions or _SURFACE_FROM_WEATHER.get(weather_key, "Dry")
+    return {
+        **model_input,
+        "first_road_class": "Motorway" if road_type_key == "Motorway" else (data.first_road_class or "A"),
+        "light_conditions": _LIGHT_STATS19_MAP.get(light_key, light_key),
+        "weather_conditions": _WEATHER_STATS19_MAP.get(weather_key, weather_key),
+        "road_surface_conditions": raw_surface,
     }
 
 
@@ -204,12 +248,13 @@ def predict(data) -> dict:
     for key in ("Slight", "Serious", "Fatal"):
         prob_dict.setdefault(key, 0.0)
 
+    stats19_sync = build_stats19_sync_row(data, model_input)
     return {
         "severity":      severity,
         "confidence":    confidence,
         "inference_ms":  round(inference_ms, 2),
         "inference_sec": round(inference_ms / 1000, 3),
         "probabilities": prob_dict,
-        "road_surface":  model_input["road_surface_conditions"],
-        "model_input":   model_input,
+        "road_surface":  stats19_sync["road_surface_conditions"],
+        "model_input":   stats19_sync,
     }

@@ -64,7 +64,7 @@
 }
 
 /* ── Base ───────────────────────────────────────────────────────────────── */
-html{font-size:16px;scroll-behavior:smooth}
+html{font-size:16px;scroll-behavior:smooth;overflow-x:clip}
 body{
   font-family:'Geist',system-ui,-apple-system,sans-serif;
   background:var(--bg-subtle);
@@ -72,6 +72,7 @@ body{
   line-height:1.5;
   -webkit-font-smoothing:antialiased;
   min-height:100vh;
+  overflow-x:clip;
 }
 
 /* ── Mono / tabular ─────────────────────────────────────────────────────── */
@@ -412,7 +413,23 @@ select.form-control option{background:var(--surface);color:var(--text)}
 }
 
 /* ── Responsive ─────────────────────────────────────────────────────────── */
-@media(max-width:900px){
+.mobile-menu-btn{
+  display:none;align-items:center;justify-content:center;
+  width:34px;height:34px;border-radius:var(--r-sm);
+  border:1px solid var(--border);background:var(--surface);
+  color:var(--text-2);cursor:pointer;flex-shrink:0;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.mobile-menu-btn:hover{background:var(--surface-3);color:var(--indigo);border-color:var(--border-hover)}
+.sidebar-backdrop{
+  display:none;position:fixed;inset:0;
+  background:rgba(16,24,40,0.42);backdrop-filter:blur(2px);
+  z-index:190;
+}
+.sidebar-backdrop.open{display:block}
+.sidebar{transition:transform .25s cubic-bezier(.22,1,.36,1),width .2s ease}
+
+@media(min-width:641px) and (max-width:900px){
   .sidebar{width:56px}
   .sidebar-logo-text,.nav-item span,.user-name,.user-role,.sidebar-footer .btn-signout span{display:none}
   .nav-item{justify-content:center;padding:10px}
@@ -420,6 +437,14 @@ select.form-control option{background:var(--surface);color:var(--text)}
   .grid-4{grid-template-columns:1fr 1fr}
   .grid-3{grid-template-columns:1fr 1fr}
 }
-@media(max-width:600px){
+@media(max-width:640px){
+  .mobile-menu-btn{display:inline-flex}
+  .sidebar{width:240px;transform:translateX(-100%);box-shadow:var(--shadow-lg)}
+  .sidebar.mobile-open{transform:translateX(0)}
+  .main-content{margin-left:0 !important}
   .grid-4,.grid-3,.grid-2{grid-template-columns:1fr}
+  .card-header{padding:14px 16px;gap:10px;flex-wrap:wrap}
+  .card-body{padding:14px 16px}
+  #toast-container{left:12px;right:12px;bottom:12px}
+  .toast{min-width:0;max-width:none;width:100%}
 }

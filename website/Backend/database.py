@@ -13,7 +13,7 @@ import bcrypt
 import requests
 from sqlalchemy import (
     create_engine, Column, Integer, Float, String, Boolean,
-    DateTime, Enum as SAEnum, ForeignKey, text,
+    DateTime, Enum as SAEnum, ForeignKey, text, event,
 )
 from sqlalchemy.orm import declarative_base, sessionmaker, relationship
 import enum
@@ -56,8 +56,15 @@ def ensure_database_downloaded(dest: Path = DB_PATH, url: str = DB_RELEASE_URL) 
 
 engine = create_engine(
     DATABASE_URL,
-    connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {},
+    connect_args={"check_same_thread": False, "timeout": 10} if DATABASE_URL.startswith("sqlite") else {},
 )
+if DATABASE_URL.startswith("sqlite"):
+    @event.listens_for(engine, "connect")
+    def _set_sqlite_pragmas(dbapi_connection, _connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA busy_timeout=5000")
+        cursor.close()
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 

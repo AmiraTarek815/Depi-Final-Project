@@ -104,7 +104,7 @@ def _sync_to_stats19_tables(
             "speed_limit":         body.speed_limit or 30,
             "junction_detail":     model_input.get("junction_detail", "Not at junction or within 20 metres"),
             "second_road_class":   model_input.get("second_road_class", "Unclassified"),
-            "pedestrian_crossing": model_input.get("pedestrian_crossing", "No physical crossing facilities within 50 metres"),
+            "pedestrian_crossing": model_input.get("pedestrian_crossing", "No physical crossing facility within 50m"),
             "light_conditions":    model_input.get("light_conditions", "Daylight"),
             "weather_conditions":  model_input.get("weather_conditions", "Fine no high winds"),
             "road_surface_conditions": model_input.get("road_surface_conditions", "Dry"),
@@ -176,7 +176,7 @@ class ReportRequest(BaseModel):
     first_road_class:                            Optional[str]   = Field("A")
     junction_detail:                             Optional[str]   = Field("Not at junction or within 20 metres")
     second_road_class:                           Optional[str]   = Field("Unclassified")
-    pedestrian_crossing:                         Optional[str]   = Field("No physical crossing facilities within 50 metres")
+    pedestrian_crossing:                         Optional[str]   = Field("No physical crossing facility within 50m")
     road_surface_conditions:                     Optional[str]   = Field(None)
     urban_or_rural_area:                         Optional[str]   = Field("Urban")
     did_police_officer_attend_scene_of_accident: Optional[str]   = Field("No")
@@ -265,10 +265,6 @@ def report_incident(body: ReportRequest, db: Session = Depends(get_db)):
 
     db.commit()
     db.refresh(incident)
-
-    # Clear cached STATS19 baseline so Traffic Intel KPIs reflect the new incident immediately
-    from routers.dashboard_router import _load_stats19_baseline
-    _load_stats19_baseline.cache_clear()
 
     return {
         "incident_id":        incident.id,

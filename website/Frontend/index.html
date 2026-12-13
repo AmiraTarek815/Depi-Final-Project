@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>SERS — UK Road Safety &amp; Emergency Dispatch</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-  <link rel="stylesheet" href="assets/sers.css?v=11"/>
+  <link rel="stylesheet" href="assets/sers.css?v=12"/>
   <style>
     body{background:#FFFFFF;color:var(--text);overflow-x:hidden}
 
@@ -55,6 +55,26 @@
     }
     .nav-links a:hover,.nav-links a.active{color:var(--indigo)}
     .nav-actions{display:flex;align-items:center;gap:8px}
+    .nav-toggle{
+      display:none;align-items:center;justify-content:center;
+      width:36px;height:36px;border-radius:10px;border:1px solid var(--border);
+      background:#fff;color:var(--text-2);cursor:pointer;flex-shrink:0;
+      transition:background .15s,border-color .15s,color .15s;
+    }
+    .nav-toggle:hover{background:var(--surface-3);color:var(--indigo);border-color:var(--border-hover)}
+    .mobile-menu{
+      display:none;max-width:1180px;margin:8px auto 0;pointer-events:auto;
+      background:rgba(255,255,255,0.98);backdrop-filter:blur(12px);
+      border:1px solid var(--border);border-radius:16px;padding:12px;
+      box-shadow:var(--shadow-lg);flex-direction:column;gap:4px;
+    }
+    .mobile-menu.open{display:flex}
+    .mobile-menu a{
+      padding:10px 12px;border-radius:10px;text-decoration:none;
+      font-size:14px;font-weight:500;color:var(--text-2);transition:background .15s,color .15s;
+    }
+    .mobile-menu a:hover,.mobile-menu a.active{background:var(--indigo-dim);color:var(--indigo)}
+    .mobile-menu-actions{display:none;gap:8px;margin-top:8px;padding-top:10px;border-top:1px solid var(--border)}
 
     /* Hero Content */
     .hero-inner{max-width:860px;margin:56px auto 0;padding:0 24px;text-align:center}
@@ -165,11 +185,38 @@
 
     @media(max-width:900px){
       .nav-links{display:none}
+      .nav-toggle{display:inline-flex}
       .features-grid{grid-template-columns:1fr}
       .showcase-stats{grid-template-columns:1fr 1fr}
       .s-stat:nth-child(2){border-right:none}
       .s-stat:nth-child(1),.s-stat:nth-child(2){border-bottom:1px solid var(--border)}
       #hero-map{height:300px}
+    }
+    @media(max-width:640px){
+      .nav-wrap{top:12px;padding:0 12px}
+      .nav-wrap.scrolled{padding:8px 12px}
+      .floating-nav{padding:8px 10px 8px 14px;border-radius:14px;gap:8px}
+      .nav-actions .nav-report-cta{display:none}
+      .mobile-menu-actions{display:flex;flex-direction:column}
+      .hero-band{padding-top:84px;padding-bottom:44px}
+      .hero-inner{margin-top:28px;padding:0 16px}
+      .hero-pill{flex-wrap:wrap;justify-content:center;gap:6px 8px;font-size:12px;padding:6px 12px}
+      .hero-sub{font-size:15px}
+      .showcase-wrap{margin-top:32px;padding:0 14px}
+      .showcase-outer{padding:8px;border-radius:18px}
+      .showcase-inner{border-radius:12px}
+      #hero-map{height:250px}
+      .section-gray{padding:52px 16px}
+      .cta-band{padding:56px 16px}
+      .site-footer{padding:28px 16px}
+    }
+    @media(max-width:480px){
+      .hero-ctas{flex-direction:column;width:100%}
+      .hero-ctas .cta-indigo,.hero-ctas .cta-white{width:100%;justify-content:center}
+      .showcase-stats{grid-template-columns:1fr}
+      .s-stat{border-right:none;border-bottom:1px solid var(--border)}
+      .s-stat:last-child{border-bottom:none}
+      .feature-preview{flex-wrap:wrap;gap:10px}
     }
   </style>
 </head>
@@ -195,9 +242,21 @@
 
       <div class="nav-actions">
         <a href="login.html" class="btn btn-ghost btn-sm" style="padding:8px 14px;font-size:13px">Login</a>
-        <a href="report.html" class="btn btn-dark btn-sm" style="padding:8px 15px;font-size:13px">Report Incident</a>
+        <a href="report.html" class="btn btn-dark btn-sm nav-report-cta" style="padding:8px 15px;font-size:13px">Report Incident</a>
+        <button type="button" class="nav-toggle" id="nav-toggle-btn" aria-label="Toggle navigation menu" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
       </div>
     </header>
+    <div class="mobile-menu" id="mobile-nav-menu">
+      <a href="#top" class="active">Overview</a>
+      <a href="#network">UK Network</a>
+      <a href="#capabilities">Capabilities</a>
+      <div class="mobile-menu-actions">
+        <a href="report.html" class="btn btn-primary btn-sm" style="justify-content:center">Report an Incident</a>
+        <a href="login.html" class="btn btn-ghost btn-sm" style="justify-content:center">Staff Portal Login</a>
+      </div>
+    </div>
   </div>
 
   <!-- Centered Hero -->
@@ -345,7 +404,7 @@
 
 <div id="toast-container"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="assets/api.js?v=11"></script>
-<script src="assets/index.js?v=11"></script>
+<script src="assets/api.js?v=12"></script>
+<script src="assets/index.js?v=12"></script>
 </body>
 </html>
