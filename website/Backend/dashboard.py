@@ -37,6 +37,7 @@ GROUP_ORDER = ["Mon-Thu", "Friday", "Saturday", "Sunday"]
 
 _DATA_LOCK = threading.Lock()
 _DATA_CACHE = {"count": -1, "collision": None, "vehicle": None, "casualty": None}
+_HIST_CACHE = {"collision": None, "vehicle": None, "casualty": None}
 _RESP_CACHE: dict = {}
 _COLLISION_COLS = (
     "collision_index, collision_severity, number_of_vehicles, date, "
@@ -45,32 +46,74 @@ _COLLISION_COLS = (
 )
 
 
+def _enrich_collision_df(col: pd.DataFrame) -> pd.DataFrame:
+    if len(col) == 0:
+        col["hour"] = pd.Series(dtype="float64")
+        col["month"] = pd.Series(dtype="datetime64[ns]")
+        col["day_group"] = pd.Series(dtype="object")
+        col["is_severe"] = pd.Series(dtype="float64")
+        return col
+    col["hour"] = pd.to_datetime(col["time"], format="%H:%M", errors="coerce").dt.hour
+    col["month"] = col["date"].dt.to_period("M").dt.to_timestamp()
+    col["day_group"] = col["day_of_week"].map(DAY_GROUP)
+    col["is_severe"] = col["collision_severity"].isin(["Fatal", "Serious"]).astype(float) * 100.0
+    return col
+
+
 def _get_data():
     """
-    Return (collision, vehicle, casualty) DataFrames, reloading automatically
-    whenever new rows are added to `collision` in road_safety.db.
+    Return (collision, vehicle, casualty) DataFrames.
+    Loads historical data once, then incrementally fetches only LIVE-% rows
+    whenever new incidents are inserted into `collision`.
     """
     with _DATA_LOCK:
         conn = sqlite3.connect(DB_PATH, timeout=10.0)
         try:
+            conn.execute("PRAGMA cache_size = -64000")
+            conn.execute("PRAGMA temp_store = MEMORY")
+            conn.execute("PRAGMA mmap_size = 268435456")
+
             cur_count = conn.execute("SELECT COUNT(*) FROM collision").fetchone()[0]
             if cur_count == _DATA_CACHE["count"] and _DATA_CACHE["collision"] is not None:
                 return _DATA_CACHE["collision"], _DATA_CACHE["vehicle"], _DATA_CACHE["casualty"]
 
-            col = pd.read_sql(f"SELECT {_COLLISION_COLS} FROM collision", conn, parse_dates=["date"])
-            veh = pd.read_sql("SELECT collision_index, vehicle_type FROM vehicle", conn)
-            cas = pd.read_sql(
-                "SELECT collision_index, casualty_class, sex_of_casualty, "
-                "age_band_of_casualty, casualty_severity FROM casualty",
-                conn,
-            )
+            hist_col = _HIST_CACHE["collision"]
+            if hist_col is not None and cur_count >= len(hist_col):
+                live_col = pd.read_sql(
+                    f"SELECT {_COLLISION_COLS} FROM collision WHERE collision_index LIKE 'LIVE-%'",
+                    conn, parse_dates=["date"],
+                )
+                live_veh = pd.read_sql(
+                    "SELECT collision_index, vehicle_type FROM vehicle WHERE collision_index LIKE 'LIVE-%'",
+                    conn,
+                )
+                live_cas = pd.read_sql(
+                    "SELECT collision_index, casualty_class, sex_of_casualty, "
+                    "age_band_of_casualty, casualty_severity FROM casualty WHERE collision_index LIKE 'LIVE-%'",
+                    conn,
+                )
+                live_col = _enrich_collision_df(live_col)
+                col = pd.concat([hist_col, live_col], ignore_index=True) if len(live_col) else hist_col
+                veh = pd.concat([_HIST_CACHE["vehicle"], live_veh], ignore_index=True) if len(live_veh) else _HIST_CACHE["vehicle"]
+                cas = pd.concat([_HIST_CACHE["casualty"], live_cas], ignore_index=True) if len(live_cas) else _HIST_CACHE["casualty"]
+            else:
+                col = pd.read_sql(f"SELECT {_COLLISION_COLS} FROM collision", conn, parse_dates=["date"])
+                veh = pd.read_sql("SELECT collision_index, vehicle_type FROM vehicle", conn)
+                cas = pd.read_sql(
+                    "SELECT collision_index, casualty_class, sex_of_casualty, "
+                    "age_band_of_casualty, casualty_severity FROM casualty",
+                    conn,
+                )
+                col = _enrich_collision_df(col)
+
+                is_live_col = col["collision_index"].astype(str).str.startswith("LIVE-")
+                is_live_veh = veh["collision_index"].astype(str).str.startswith("LIVE-")
+                is_live_cas = cas["collision_index"].astype(str).str.startswith("LIVE-")
+                _HIST_CACHE["collision"] = col[~is_live_col].reset_index(drop=True)
+                _HIST_CACHE["vehicle"] = veh[~is_live_veh].reset_index(drop=True)
+                _HIST_CACHE["casualty"] = cas[~is_live_cas].reset_index(drop=True)
         finally:
             conn.close()
-
-        col["hour"] = pd.to_datetime(col["time"], format="%H:%M", errors="coerce").dt.hour
-        col["month"] = col["date"].dt.to_period("M").dt.to_timestamp()
-        col["day_group"] = col["day_of_week"].map(DAY_GROUP)
-        col["is_severe"] = col["collision_severity"].isin(["Fatal", "Serious"]).astype(float) * 100.0
 
         _DATA_CACHE["count"] = cur_count
         _DATA_CACHE["collision"] = col
@@ -78,10 +121,6 @@ def _get_data():
         _DATA_CACHE["casualty"] = cas
         _RESP_CACHE.clear()
         return col, veh, cas
-
-
-# Pre-warm cache on module import
-_get_data()
 
 
 def empty_fig(title):
@@ -494,8 +533,12 @@ def create_dash_app(requests_pathname_prefix: str = "/analytics/") -> Dash:
     def update(start, end, severity, area, weather):
         return _compute_figures(start, end, severity, area, weather)
 
-    # Pre-compute default unfiltered response once so first page load is instant
-    _compute_figures(None, None, None, None, None)
+    # Warm default Dash figures asynchronously so server startup isn't blocked
+    threading.Thread(
+        target=_compute_figures,
+        args=(None, None, None, None, None),
+        daemon=True,
+    ).start()
 
     return dash_app
 

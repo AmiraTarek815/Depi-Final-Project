@@ -60,37 +60,32 @@ def _load_stats19_baseline(region: Optional[str], severity: Optional[str]) -> di
             if not has_table:
                 raise RuntimeError("collision table not found")
 
-            sev_rows = conn.execute(
-                text(
-                    f"SELECT collision_severity, COUNT(*) "
-                    f"FROM collision WHERE {where_sql} GROUP BY collision_severity"
-                ),
-                params,
-            ).fetchall()
-            counts = {row[0]: int(row[1]) for row in sev_rows}
-            fatal_n   = counts.get("Fatal", 0)
-            serious_n = counts.get("Serious", 0)
-            slight_n  = counts.get("Slight", 0)
-            total_n   = fatal_n + serious_n + slight_n
-
-            month_rows = conn.execute(
+            rows = conn.execute(
                 text(
                     f"SELECT substr(date, 1, 7) AS ym, collision_severity, COUNT(*) "
-                    f"FROM collision WHERE {where_sql} AND date IS NOT NULL "
+                    f"FROM collision WHERE {where_sql} "
                     f"GROUP BY ym, collision_severity ORDER BY ym"
                 ),
                 params,
             ).fetchall()
 
+            fatal_n = serious_n = slight_n = 0
             monthly_map: dict = {}
-            for ym, sev, cnt in month_rows:
+            for ym, sev, cnt in rows:
+                cnt_i = int(cnt)
+                if sev == "Fatal":
+                    fatal_n += cnt_i
+                elif sev == "Serious":
+                    serious_n += cnt_i
+                elif sev == "Slight":
+                    slight_n += cnt_i
+
                 if not ym or len(ym) < 7:
                     continue
                 bucket = monthly_map.setdefault(
                     ym,
                     {"month": _MONTH_NAMES.get(ym[5:7], ym), "count": 0, "fatal": 0, "serious": 0, "slight": 0},
                 )
-                cnt_i = int(cnt)
                 bucket["count"] += cnt_i
                 if sev == "Fatal":
                     bucket["fatal"] += cnt_i
@@ -99,6 +94,7 @@ def _load_stats19_baseline(region: Optional[str], severity: Optional[str]) -> di
                 elif sev == "Slight":
                     bucket["slight"] += cnt_i
 
+            total_n = fatal_n + serious_n + slight_n
             monthly_trends = list(monthly_map.values())
 
             hot_rows = conn.execute(

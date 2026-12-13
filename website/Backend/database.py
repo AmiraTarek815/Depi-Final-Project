@@ -62,8 +62,10 @@ if DATABASE_URL.startswith("sqlite"):
     @event.listens_for(engine, "connect")
     def _set_sqlite_pragmas(dbapi_connection, _connection_record):
         cursor = dbapi_connection.cursor()
-        cursor.execute("PRAGMA journal_mode=WAL")
         cursor.execute("PRAGMA busy_timeout=5000")
+        cursor.execute("PRAGMA cache_size=-64000")
+        cursor.execute("PRAGMA temp_store=MEMORY")
+        cursor.execute("PRAGMA mmap_size=268435456")
         cursor.close()
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
@@ -214,8 +216,12 @@ def init_db() -> None:
     if DATABASE_URL == f"sqlite:///{_DEFAULT_DB}":
         ensure_database_downloaded()
     Base.metadata.create_all(bind=engine)
-    # Safe schema migration for existing SQLite databases
+    # Safe schema migration & one-time WAL setup for existing SQLite databases
     with engine.begin() as conn:
+        if DATABASE_URL.startswith("sqlite"):
+            mode = conn.execute(text("PRAGMA journal_mode")).scalar()
+            if str(mode).lower() != "wal":
+                conn.execute(text("PRAGMA journal_mode=WAL"))
         cols = {r[1] for r in conn.execute(text("PRAGMA table_info(alerts)")).fetchall()}
         if "note" not in cols:
             conn.execute(text("ALTER TABLE alerts ADD COLUMN note VARCHAR"))
