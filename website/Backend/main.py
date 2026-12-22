@@ -15,7 +15,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 logging.basicConfig(level=logging.INFO)
@@ -123,7 +123,15 @@ def health():
     }
 
 
-# ── Root redirect ──────────────────────────────────────────────────────────────
+# ── Root & Favicon ─────────────────────────────────────────────────────────────
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    icon_path = FRONTEND_DIR / "assets" / "favicon.svg"
+    if icon_path.exists():
+        return FileResponse(icon_path, media_type="image/svg+xml")
+    return RedirectResponse(url="/app/assets/favicon.svg")
+
+
 @app.get("/", include_in_schema=False)
 def root():
     if FRONTEND_DIR.exists():
